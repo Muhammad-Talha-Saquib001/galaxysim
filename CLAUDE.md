@@ -53,6 +53,17 @@ Thread count is controlled at runtime with `OMP_NUM_THREADS`.
 - Commit messages are prefixed with one of `feat:`, `fix:`, `perf:`, `test:`, `docs:`, `build:`,
   `ci:`.
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and PRs to `develop` and `main`:
+
+- `format` — `clang-format --dry-run --Werror` on every tracked `*.c` / `*.h`.
+- `build-test` — `ci` preset (Release + `-Werror`) build and ctest at `OMP_NUM_THREADS` 1, 2, 4.
+- `sanitize` — `asan` preset build and ctest at `OMP_NUM_THREADS=2`.
+
+Benchmarks are never run in CI: shared runners are too noisy for timing. All checks must be green
+before merging.
+
 ## Kernel interface
 
 _To be defined._
