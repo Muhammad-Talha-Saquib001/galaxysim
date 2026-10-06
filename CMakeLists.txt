@@ -51,4 +51,4 @@ target_link_libraries(galaxysim_cli PRIVATE galaxysim galaxysim_options)
 
 # Tests
 enable_testing()
-add_test(NAME cli_smoke COMMAND galaxysim_cli)
+add_subdirectory(tests)
