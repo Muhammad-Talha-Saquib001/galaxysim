@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Checks that every tracked C source and header matches .clang-format.
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format
+
+      - name: Show clang-format version
+        run: clang-format --version
+
+      - name: Check formatting
+        run: git ls-files -z '*.c' '*.h' | xargs -0 -r clang-format --dry-run --Werror
+
+  # Builds the "ci" preset (Release, -Werror) and runs the tests at 1, 2 and 4 OpenMP threads.
+  build-test:
+    name: build-test (OMP_NUM_THREADS=${{ matrix.threads }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [1, 2, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc
+
+      - name: Show tool versions
+        run: |
+          gcc --version
+          cmake --version
+
+      - name: Configure
+        run: cmake --preset ci
+
+      - name: Build
+        run: cmake --build --preset ci
+
+      - name: Test
+        env:
+          OMP_NUM_THREADS: ${{ matrix.threads }}
+        run: ctest --preset ci
+
+  # Builds the "asan" preset (Debug, ASan + UBSan, -Werror) and runs the tests under the sanitizers.
+  sanitize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc
+
+      - name: Show tool versions
+        run: |
+          gcc --version
+          cmake --version
+
+      - name: Configure
+        run: cmake --preset asan
+
+      - name: Build
+        run: cmake --build --preset asan
+
+      - name: Test
+        env:
+          OMP_NUM_THREADS: 2
+        run: ctest --preset asan
