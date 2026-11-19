@@ -87,8 +87,20 @@ several thread counts plus the comparison above are used instead. AddressSanitiz
 
 ## Measured tolerances
 
-Fill this in as tests are written (test, quantity, tolerance, measured value, date, reason).
+Measurements below use seed 42 where applicable and GCC 15.2.0 on Ubuntu WSL2. Results were
+recorded on 2026-11-19 with two OpenMP threads unless specified. Paired values are ordered
+double, then float.
 
 | Test | Quantity | Tolerance | Measured | Notes |
 |---|---|---|---|---|
-| | | | | |
+| Plummer initializer | Total energy, absolute error from −0.25 | 0.02 | 0.00704 in both builds | Allows statistical variation in the 2,000-body sample. |
+| Plummer initializer | Half-mass radius, relative error from 0.77 | 5% | Radius 0.75405 in both builds | Allows sampling variation at fixed N. |
+| Sequential gravity | Net force relative to sum of force magnitudes | 1e-12, 2e-6 | 1.81e-17, 3.40e-9 | The reference loop sums forces in the body storage precision. |
+| `omp_basic` | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 0 in both builds at 1, 2 and 4 threads | Static scheduling changes the worker assignment while preserving the order of each body's sum. |
+| Sprint 3 pair-once kernels | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 5.38e-15, 3.14e-6 | Local runs on 2026-11-20 at 1, 2 and 4 threads exercised 1,000 Plummer bodies and a 19-body case with unequal masses and one zero-mass body. The buffer workspace was also reused with a smaller active team. |
+| Sprint 4 tiled and SIMD kernels | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 3.97e-15, 2.96e-6 | Native runs on 2026-11-20 at 1, 2 and 4 threads included partial destination blocks and source tiles. OpenMP SIMD reductions change the order of each sum. |
+| Two-body orbit | Maximum separation error and final position error | 5e-5 and 1e-4 | Separation 1.96e-5 and 2.20e-5. Final position 4.07e-5 and 4.64e-5. | The test integrates one period in 1,000 steps. Both bounds allow for discretization and roundoff. |
+| Plummer stability | Maximum relative energy drift | 5e-5 | 4.90e-6, 4.89e-6 | Allows roughly ten times the measured drift for 1,000 bodies, 240 steps, dt = 0.005 and eps = 0.02. |
+| Plummer stability | Maximum absolute virial ratio error from 0.5 | 0.02 | 0.00294 in both builds | Allows small oscillations in the finite cluster. |
+| Plummer stability | Maximum relative half-mass radius change | 8% | 3.17% in both builds | Allows the half-mass shell to fluctuate over the run. |
+| Plummer stability | Maximum total momentum magnitude | 1e-12, 1e-6 | 5.33e-17, 2.28e-8 | Allows roundoff at each storage precision. |

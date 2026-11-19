@@ -237,6 +237,26 @@ The triangular loop gives early `i` much more work than late `i`, so these kerne
 4 relies on that. Results (which strategy wins and why) go into the report even if pair-once is
 slower than `omp_basic`.
 
+### Implementation and verification
+
+- **`seq_n3`** starts with zero accelerations and traverses `j > i` in plain C. It computes the
+  softened geometric factor once per pair. The acceleration of each body uses the other body's
+  mass, so this also works for unequal and zero masses.
+- **`n3_atomic`** uses the same pair order within a row. It accumulates each row's contribution
+  to body `i` in local scalars, then commits them atomically. It applies each update to body `j`
+  atomically as the pair is processed.
+- **`n3_buffers`** allocates three `n_padded` arrays per requested worker in `init`, checking the
+  byte count for overflow. Each participating worker clears and writes its own aligned arrays.
+  The implicit barrier after the pair loop precedes a parallel sum over the active workers.
+  `cleanup` frees the workspace. The active team can be smaller than the reserved capacity.
+- **`n3_reduction`** clears the destination arrays and uses an OpenMP array-section reduction
+  over the first `n` elements of each acceleration array. OpenMP manages the temporary copies.
+  Record peak RSS for a 200,000-body run with the worker count and stack settings.
+- Register all four kernels and use the existing comparison test in double and float. Also
+  exercise uneven body counts, unequal masses, a zero-mass body and a smaller team reusing
+  a buffer workspace. Measure the sequential kernels at one thread and compare the parallel
+  methods with identical settings. Use `OMP_SCHEDULE=static,1` for this trial.
+
 ## Sprint 4: optimizations
 
 | Branch | Scope | Acceptance |
@@ -247,6 +267,23 @@ slower than `omp_basic`.
 | `s4-float-experiment` (Stretch) | Float build: speed and energy drift versus double | Plot + paragraph |
 | `s4-layout-study` (Stretch) | Small standalone benchmark: array-of-structs vs structure of arrays | Plot + paragraph |
 
+### Implementation and verification
+
+- **`tiled`** gives each worker disjoint blocks of 32 destination bodies. Within a block,
+  it works through source tiles and reuses each loaded source across two destination bodies.
+  Measure 128, 256, and 512-source tiles using the CMake option `GALAXYSIM_TILE_SIZE`.
+- **`simd` and `tiled_simd`** use OpenMP SIMD reductions over aligned, padded source arrays.
+  Apply `-fno-math-errno` to the two SIMD sources so GCC can emit vector square roots. Verify
+  the generated force loops with `-fopt-info-vec-optimized` and the object code. Use the
+  existing float and double force checks, including partial blocks and tiles.
+- **Scheduling** runs the three `n3_*` kernels with static, dynamic and guided schedules at
+  chunks 1, 16 and 64. Keep the seed, size, thread count and affinity fixed. Run the same
+  `omp_basic` kernel on uniform and Plummer inputs as the control. Save raw CSVs and a plot.
+- **Precision** compares matching float and double builds for time per step and energy drift
+  across a fixed seeded evolution. Save timings and the energy logs alongside the figure.
+- **Layout** times one sequential force evaluation using the same seeded data and arithmetic in
+  AoS and SoA. Check the accelerations against each other before reporting the timing figure.
+
 ## Sprint 5: evaluation
 
 | Branch | Scope | Acceptance |
@@ -254,6 +291,25 @@ slower than `omp_basic`.
 | `s5-benchmark-sweeps` | Full sweeps on the one official machine: every kernel × thread counts (1, 2, 4, …, all logical cores) × sizes (25k, 50k, 100k, 200k) | Raw CSVs committed under `docs/results/` (small, with metadata); machine described |
 | `s5-plots` | `tools/make_plots.py` regenerates every figure from the raw CSVs in one command | Time, speedup, efficiency vs threads and vs N; optimization-ladder chart; energy drift plot |
 | `s5-profiling` (Target) | `perf stat` / `perf record` on the main kernels; compute-bound vs memory-bound discussion; hyperthreading effect | Notes + figures for the report |
+
+### Implementation and verification
+
+- `tools/run_benchmarks.py` runs the native build serially across the campaign matrix. It
+  records the machine, build hashes and settings in `campaign.json`. Each completed configuration
+  is validated and saved to `benchmarks.csv` before the next begins. A resume uses the same
+  manifest and skips completed configurations.
+- The full matrix defaults to 25k, 50k, 100k and 200k bodies, ten steps, five repeats, one warm-up
+  and seed 42. At each size it measures `seq` and `seq_n3` at one thread, then every parallel
+  kernel with 1, 2, 4 and each count above 4 through the available logical CPUs. A pilot can
+  use smaller sizes and has its own manifest and results directory.
+- `tools/make_plots.py` reads the saved CSVs and generates time, speedup and efficiency
+  against thread count and N, the optimization ladder, and energy drift over time. Use the
+  faster of the two sequential times at each N. A partial campaign only contributes measured
+  points at sizes with both baselines, and the charts identify the campaign as partial.
+- Profile representative kernels at physical-core and logical-thread counts. Probe `perf` for
+  hardware and software events first. Record available counters and sample the executable
+  with a supported event. Document the limits of the host and use measured scaling and
+  generated code when assigning causes to performance differences.
 
 ## Sprint 6: presentation and release
 
@@ -263,3 +319,18 @@ slower than `omp_basic`.
 | `s6-readme` | Final README: what, results (ladder chart), how to build, run and reproduce | Reviewed by the team |
 | `s6-report` | Report: problem, design, each optimization (idea, expected, measured), scaling analysis, validation, limitations | Submitted format agreed with the course |
 | `release/1.0` | Merge `develop` into `main` with a merge commit, tag `v1.0.0` | CI green on `main` |
+
+### Implementation and verification
+
+- Read version 1 snapshots in either precision with `tools/snapshot.py`. Check that a
+  sequence has the same body count and strictly increasing step numbers and times. Animate
+  the selected coordinate plane with fixed axes so particle motion can be compared across frames.
+- Encode MP4 with FFmpeg and GIF with the Pillow writer. Keep the two disk populations
+  identifiable by the body index where the second disk starts. Generate a reproducible
+  12,000-body collision over 800 steps, save a frame every fourth step, and verify the rendered
+  MP4 and GIF.
+- Put the optimization ladder and the build, demo and reproduction commands in the README.
+  Write a report draft with the measured benchmark and validation results and explicit
+  coverage of the remaining full-scale sweep.
+- Run the local CI checks on the release candidate. The team reviews the README and report
+  and merges and tags the release after the integration branch and hosted CI are ready.

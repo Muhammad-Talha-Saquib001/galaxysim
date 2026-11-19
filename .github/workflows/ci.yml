@@ -65,6 +65,14 @@ jobs:
           OMP_NUM_THREADS: ${{ matrix.threads }}
         run: ctest --preset ci
 
+      - name: Build and test single precision
+        env:
+          OMP_NUM_THREADS: ${{ matrix.threads }}
+        run: |
+          cmake -S . -B build/float -G Ninja -DCMAKE_BUILD_TYPE=Release -DGALAXYSIM_WERROR=ON -DGALAXYSIM_USE_FLOAT=ON
+          cmake --build build/float
+          ctest --test-dir build/float --output-on-failure
+
   # Builds the "asan" preset (Debug, ASan + UBSan, -Werror) and runs the tests under the sanitizers.
   sanitize:
     runs-on: ubuntu-latest

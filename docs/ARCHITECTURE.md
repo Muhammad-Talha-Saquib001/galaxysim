@@ -4,8 +4,8 @@ How galaxysim is put together: the data layout, the kernel interface, the physic
 formats. Status of each piece is in [ROADMAP.md](ROADMAP.md); the branch that builds each piece
 is specified in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
-> **Status:** only the build, test harness and version function exist today. Everything below is
-> the agreed design. `gs_bodies` and the kernel interface become **frozen** when
+> **Status:** the local Sprint 4 work adds `tiled`, `simd`, and `tiled_simd`.
+> `gs_bodies` and the kernel interface become **frozen** when
 > `s0-kernel-interface` merges; after that, changes need an entry in
 > [DECISIONS.md](DECISIONS.md).
 
@@ -58,6 +58,9 @@ even in a float build, so the measurement is not less precise than the thing it 
   on overflow / out of memory.
 - `void gs_aligned_free(void *p)`: frees it; `NULL` is allowed.
 
+Allocation uses C11 `aligned_alloc` on Linux. Windows uses `_aligned_malloc` paired with
+`_aligned_free`, because its CRT does not provide the C11 aligned allocation pair.
+
 Why aligned: a vector instruction loads, for example, 4 doubles (AVX2) at once, and it is
 fastest when they start on a cache-line boundary. Aligned per-thread buffers also stop two
 threads from writing to the same cache line (false sharing).
@@ -87,6 +90,8 @@ typedef struct gs_bodies {
 - Functions:
   - `int gs_bodies_alloc(gs_bodies *b, size_t n)`: allocates all arrays zero-filled; returns 0 on
     success, non-zero on failure (`n == 0`, overflow, out of memory), leaving `b` freed.
+    `b` must be empty or uninitialized; free existing storage before allocating again.
+    `gs_bodies_padded_count(n)` returns 0 for zero size or a count whose padded byte size overflows.
   - `void gs_bodies_free(gs_bodies *b)`: frees and sets pointers to `NULL`; safe to call twice.
   - `void gs_bodies_zero_accel(gs_bodies *b)`: zeroes `ax`, `ay`, `az` (all `n_padded` entries).
   - `int gs_bodies_copy(gs_bodies *dst, const gs_bodies *src)`: copies all fields; `dst` must be
@@ -99,6 +104,8 @@ typedef struct gs_bodies {
 `include/galaxysim/timer.h`: `double gs_wtime(void)` (wall-clock seconds from `omp_get_wtime()`)
 and a small `gs_timer` with `gs_timer_start` / `gs_timer_stop` (returns elapsed seconds). Wall
 time, not CPU time, because CPU time adds up across threads and hides the speedup.
+`gs_timer` stores a `double start`; start and stop take a pointer to it. Stop reads elapsed time
+without changing the start time. Both calls must occur on the same thread.
 
 ## Kernel interface
 
@@ -136,8 +143,9 @@ Contract every kernel follows:
    Scratch memory (for example per-thread force buffers) is allocated in `init` and owned by the
    workspace.
 3. A workspace is valid for one `n`. If `n` changes, call `cleanup` then `init` again.
-4. A kernel that needs per-thread storage reads `omp_get_max_threads()` in `init` and uses
-   `num_threads(...)` with that count in `compute`, so the buffers always match the team size.
+4. A kernel that reserves per-thread storage in its workspace reads `omp_get_max_threads()` in
+   `init` and requests that count with `num_threads(...)` in `compute`. It uses only the buffers
+   for threads that participate.
 5. Results must match the `seq` kernel within the tolerance in [VALIDATION.md](VALIDATION.md) at
    every thread count.
 
@@ -163,10 +171,32 @@ test all use the registry, so a registered kernel is automatically selectable an
 
 Why each kernel adds one idea, and how they are compared: [BENCHMARKING.md](BENCHMARKING.md).
 
+The pair-once kernels traverse `j > i`. From the shared softened geometry, body `i` receives
+acceleration proportional to `mass[j]` and body `j` receives acceleration in the opposite
+direction proportional to `mass[i]`. The contribution uses the other body's mass directly, so
+zero-mass test particles can accelerate. `n3_buffers` reserves one aligned slab of three padded
+acceleration arrays per requested worker and combines only the participating workers' slabs.
+`n3_reduction` leaves the private array copies and combination to OpenMP.
+
+`tiled` assigns each OpenMP worker blocks of 32 destination bodies. It keeps a source tile in
+cache while iterating across that destination block, loading each source once per two destination
+bodies. The default 256-body tile occupies 8 KiB across the four source arrays in double
+precision. `tiled_simd` vectorizes the two-destination force loop, while `simd` vectorizes the
+single-destination loop. The SIMD kernels read through `n_padded`, where zero-mass bodies
+contribute zero acceleration. Their square-root inputs are positive softened distances, so
+the build can disable math-library `errno` updates for these two files. [GCC optimization options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html)
+
 ## Physics
 
-**Units.** G = 1 and total mass M = 1 ("N-body units"). For a Plummer sphere in these units the
-total energy is E = -1/4, which gives an exact check on the initial conditions.
+**Units.** G = 1 and total mass M = 1. The continuous Plummer model has energy E = −1/4 at
+scale radius a = 3π/16. The initializer uses this scale, samples the inner 99.9% of the mass
+distribution, and recenters positions and velocities. Finite samples scatter around the model
+energy. [Plummer model in N-body units](https://academic.oup.com/mnras/article/374/2/703/988807)
+
+**Galaxy collision.** Each galaxy starts with 35% of its mass in a central bulge particle and the
+rest in a thin exponential disk. Disk particles start on circular orbits estimated from the
+softened, enclosed mass. The secondary disk tilts about X. The two galaxies start on a bound,
+off-centre approach, with the combined centre of mass and net momentum near zero.
 
 **Softened gravity.** Acceleration of body i:
 
@@ -209,8 +239,8 @@ K / |W| (0.5 for a system in equilibrium).
    centre-of-mass frame.
 3. Look up the kernel in the registry, call `init`.
 4. `gs_leapfrog_init`, then record diagnostics at step 0.
-5. For each step: `gs_leapfrog_step` (one `compute` call). Every K steps write a diagnostics row
-   to the energy CSV; every S steps write a snapshot.
+5. For each step, call `gs_leapfrog_step` for one force computation. Requested energy logs and
+   snapshots include the initial and final states, plus any steps set by their output intervals.
 6. Call `cleanup`, free bodies, print a summary (time per step, interactions per second, final
    energy drift).
 
@@ -221,7 +251,7 @@ K / |W| (0.5 for a system in equilibrium).
 
 **Benchmark results (CSV):** described in [BENCHMARKING.md](BENCHMARKING.md#results-file-format).
 
-**Snapshots (binary, little-endian, native layout):**
+**Snapshots (binary, little-endian):**
 
 | Field | Type | Notes |
 |---|---|---|
@@ -233,5 +263,7 @@ K / |W| (0.5 for a system in equilibrium).
 | time | float64 | simulation time |
 | arrays | `real[n]` each | `x, y, z, vx, vy, vz, mass`, in that order |
 
-Readers must check magic, version and real_bytes and refuse files they do not understand. The
-Python reader in `tools/` uses NumPy to map the arrays directly.
+The header fields are written in order without padding. The C reader validates the header and
+payload size, accepts snapshots with the current build's precision, and initializes accelerations
+to zero. Recompute accelerations with `gs_leapfrog_init` before resuming integration. The Python
+reader uses `real_bytes` to select the NumPy type.

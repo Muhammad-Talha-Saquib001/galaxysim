@@ -29,14 +29,14 @@ Other docs: [VALIDATION.md](docs/VALIDATION.md) (how correctness is tested),
 
 ## Build and test
 
-Requires CMake >= 3.20, Ninja, and a C11 compiler with OpenMP (GCC is the reference compiler).
+Requires CMake >= 3.20, Ninja, and a C11 compiler with OpenMP >= 4.5 (GCC is the reference compiler).
 Presets live in `CMakePresets.json`; each builds into `build/<preset>` (git-ignored).
 
 ```sh
 cmake --preset release            # configure
 cmake --build --preset release    # build
 ctest --preset release            # test
-./build/release/galaxysim_cli     # prints version and omp_get_max_threads()
+./build/release/galaxysim_cli --n=200 --steps=10 --kernel=seq
 ```
 
 | Preset | Meaning |
@@ -48,9 +48,10 @@ ctest --preset release            # test
 | `ci` | Release + `-Werror` (what CI builds) |
 
 CMake options, all OFF by default: `GALAXYSIM_WERROR` (`-Werror`), `GALAXYSIM_NATIVE`
-(`-march=native`), `GALAXYSIM_SANITIZE` (ASan + UBSan). `GALAXYSIM_USE_FLOAT` (switch `real` to
-`float`) arrives with `s0-core-types`. Personal presets go in `CMakeUserPresets.json`
-(git-ignored).
+(`-march=native`), `GALAXYSIM_SANITIZE` (ASan + UBSan), `GALAXYSIM_USE_FLOAT` (switch `real` to
+`float`). `GALAXYSIM_TILE_SIZE` sets the source tile length for `tiled` and `tiled_simd`.
+Use a positive multiple of 16. The default is 256. Personal presets go in
+`CMakeUserPresets.json` (git-ignored).
 
 Thread count is set at run time with `OMP_NUM_THREADS`.
 
@@ -153,7 +154,8 @@ is built by `s0-kernel-interface`. Once that branch has merged:
 GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and PRs to `develop` and `main`:
 
 - `format`: `clang-format --dry-run --Werror` on every tracked `*.c` / `*.h`.
-- `build-test`: `ci` preset (Release + `-Werror`) build and ctest at `OMP_NUM_THREADS` 1, 2, 4.
+- `build-test`: `ci` preset (Release + `-Werror`) and a single-precision Release build, with
+  ctest at `OMP_NUM_THREADS` 1, 2, 4 for both precisions.
 - `sanitize`: `asan` preset build and ctest at `OMP_NUM_THREADS=2`.
 
 All checks must be green before merging. There are no branch protection rules, so this is

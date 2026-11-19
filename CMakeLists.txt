@@ -17,8 +17,17 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(GALAXYSIM_WERROR "Treat compiler warnings as errors" OFF)
 option(GALAXYSIM_NATIVE "Optimize for the host CPU (-march=native); not portable" OFF)
 option(GALAXYSIM_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(GALAXYSIM_USE_FLOAT "Store body fields in single precision" OFF)
+set(GALAXYSIM_TILE_SIZE 256 CACHE STRING "Source bodies in each cache tile")
+if(NOT GALAXYSIM_TILE_SIZE MATCHES "^[1-9][0-9]*$" OR GALAXYSIM_TILE_SIZE GREATER 2147483647)
+    message(FATAL_ERROR "GALAXYSIM_TILE_SIZE must be a positive multiple of 16 that fits in int")
+endif()
+math(EXPR tile_remainder "${GALAXYSIM_TILE_SIZE} % 16")
+if(NOT tile_remainder EQUAL 0)
+    message(FATAL_ERROR "GALAXYSIM_TILE_SIZE must be a multiple of 16")
+endif()
 
-find_package(OpenMP REQUIRED)
+find_package(OpenMP 4.5 REQUIRED COMPONENTS C)
 
 # Shared compile/link settings for every project target.
 # Never add -ffast-math or -Ofast here: the physics validation depends on IEEE semantics.
@@ -38,9 +47,40 @@ endif()
 
 # Core library
 add_library(galaxysim STATIC
-    src/core/version.c)
+    src/core/bodies.c
+    src/core/diagnostics.c
+    src/core/memory.c
+    src/core/rng.c
+    src/core/timer.c
+    src/core/version.c
+    src/init/galaxy_collision.c
+    src/init/plummer.c
+    src/integrator/leapfrog.c
+    src/io/snapshot.c
+    src/kernels/n3_atomic.c
+    src/kernels/n3_buffers.c
+    src/kernels/n3_reduction.c
+    src/kernels/omp_basic.c
+    src/kernels/registry.c
+    src/kernels/seq.c
+    src/kernels/seq_n3.c
+    src/kernels/simd.c
+    src/kernels/tiled.c
+    src/kernels/tiled_simd.c
+    src/kernels/zero.c)
 target_include_directories(galaxysim PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_definitions(galaxysim PRIVATE GALAXYSIM_VERSION_STRING="${PROJECT_VERSION}")
+set_property(SOURCE src/kernels/tiled.c src/kernels/tiled_simd.c APPEND PROPERTY
+    COMPILE_DEFINITIONS GS_TILE_SIZE=${GALAXYSIM_TILE_SIZE})
+# Softened distances use hardware square roots and the kernels do not inspect errno.
+set_property(SOURCE src/kernels/simd.c src/kernels/tiled_simd.c APPEND PROPERTY
+    COMPILE_OPTIONS -fno-math-errno)
+if(GALAXYSIM_USE_FLOAT)
+    target_compile_definitions(galaxysim PUBLIC GALAXYSIM_REAL_FLOAT)
+endif()
+if(NOT WIN32)
+    target_link_libraries(galaxysim PUBLIC m)
+endif()
 target_link_libraries(galaxysim
     PUBLIC OpenMP::OpenMP_C
     PRIVATE galaxysim_options)
@@ -48,6 +88,8 @@ target_link_libraries(galaxysim
 # Command-line driver
 add_executable(galaxysim_cli src/app/main.c)
 target_link_libraries(galaxysim_cli PRIVATE galaxysim galaxysim_options)
+
+add_subdirectory(bench)
 
 # Tests
 enable_testing()

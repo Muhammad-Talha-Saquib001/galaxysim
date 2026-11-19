@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "kind": "pilot",
+  "machine": {
+    "host": "IbrahimPC",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "distribution": "Ubuntu 26.04.1 LTS",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "cpu_topology": {
+      "Architecture": "x86_64",
+      "Model name": "AMD Ryzen 5 5600 6-Core Processor",
+      "Thread(s) per core": "2",
+      "Core(s) per socket": "6",
+      "Socket(s)": "1",
+      "Hypervisor vendor": "Microsoft",
+      "Virtualization type": "full",
+      "L1d cache": "192 KiB (6 instances)",
+      "L1i cache": "192 KiB (6 instances)",
+      "L2 cache": "3 MiB (6 instances)",
+      "L3 cache": "32 MiB (1 instance)"
+    },
+    "guest_ram_bytes": 8288751616,
+    "main_stack_limit_bytes": 8388608
+  },
+  "executables": {
+    "benchmark_sha256": "8851b7fcb4c7de922ba49b20707f5bf7d8c5d7b5c305464c5cc8bc0682ce2e07",
+    "cli_sha256": "1f65ba093acae99e421d939605df02175da9f726f53dcf101e0af8945541f78d"
+  },
+  "affinity": {
+    "OMP_PROC_BIND": "spread",
+    "OMP_PLACES": "cores",
+    "OMP_SCHEDULE": "static,1",
+    "OMP_STACKSIZE": "16M"
+  },
+  "sizes": [
+    4096,
+    8192
+  ],
+  "threads": [
+    1,
+    2,
+    4,
+    6,
+    12
+  ],
+  "kernels": [
+    "seq",
+    "seq_n3",
+    "omp_basic",
+    "n3_atomic",
+    "n3_buffers",
+    "n3_reduction",
+    "tiled",
+    "simd",
+    "tiled_simd"
+  ],
+  "timing": {
+    "steps": 3,
+    "warmup": 1,
+    "repeats": 5,
+    "seed": 42,
+    "real_bytes": 8,
+    "initial_condition": "plummer"
+  },
+  "energy": {
+    "n": 1000,
+    "steps": 240,
+    "dt": "0.005",
+    "eps": "0.02",
+    "every": 20,
+    "kernels": {
+      "seq": 1,
+      "simd": 4
+    }
+  },
+  "planned_cases": 74
+}

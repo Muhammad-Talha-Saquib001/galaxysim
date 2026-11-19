@@ -1,0 +1,104 @@
+# GalaxySim benchmarks
+
+Build the C benchmark in Linux or WSL2 with `cmake --preset release` and
+`cmake --build --preset release`. Configure again when changing revisions or build flags so the
+benchmark captures fresh Git and build metadata.
+
+Run a thread sweep from the repository root.
+
+```sh
+bash tools/sweep_threads.sh omp_basic 6500 4 bench/results/sweep.csv
+python3 tools/plot_sweep.py bench/results/sweep.csv --out=bench/results/sweep.png
+```
+
+The sweep runs `seq` and `seq_n3` on one thread and the selected parallel kernel at each count.
+Omit the maximum to use all logical CPUs available to `nproc`. The script defaults to
+`OMP_PROC_BIND=close`, `OMP_PLACES=cores` and `OMP_SCHEDULE=static,1`. Set these in the environment
+to choose a different thread placement or loop schedule. Each sweep writes a new CSV. Add
+`--steps=N`, `--warmup=N`, `--repeats=N`, `--seed=N` or `--ic=plummer|uniform` after the CSV path
+to give every kernel identical settings.
+
+To time one configuration directly, use
+
+```sh
+mkdir -p bench/results
+OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_PLACES=cores \
+  ./build/release/bench/galaxysim_bench --kernel=omp_basic --n=6500 \
+  --steps=5 --warmup=1 --repeats=5 --seed=42 --out=bench/results/one-run.csv
+```
+
+The executable appends to a matching CSV or writes to standard output when `--out` is omitted.
+Each repeat starts from the same seeded Plummer distribution. The timer begins after the initial
+force evaluation and warm-up. For the sequential baseline, the timed integrator steps run
+serially. Parallel results record actual OpenMP team size. The default step length and softening
+are both 0.01.
+
+For large `n3_reduction` runs with GCC, allow stack space for three acceleration arrays per
+thread. At 200,000 double-precision bodies the arrays occupy 4.8 MB per worker. On Linux or
+WSL2, `OMP_STACKSIZE=16M` gives worker threads headroom. Keep the main thread's stack at 8 MiB
+or more for the same run. [GCC worker stack setting](https://gcc.gnu.org/onlinedocs/libgomp/OMP_005fSTACKSIZE.html)
+
+See the [benchmark method](../docs/BENCHMARKING.md) for timing and CSV definitions.
+NumPy and Matplotlib are the plotting dependencies in [requirements.txt](../tools/requirements.txt).
+
+## Sprint 4 studies
+
+Use the native preset to measure the SIMD kernels with the host instruction set. Change
+`GALAXYSIM_TILE_SIZE` in separately configured build directories to compare tile lengths.
+Every benchmark row records the configured tile size in its flags.
+
+```sh
+cmake --preset native
+cmake --build --preset native
+python3 tools/scheduling_study.py --bench build/native/bench/galaxysim_bench \
+  --out-dir bench/results/scheduling-run --threads 4 --n 3072
+```
+
+The scheduling command saves the schedule timings, the uniform and Plummer control timings,
+and the plot. For the layout experiment, keep a separate output file.
+
+```sh
+mkdir -p bench/results
+./build/native/bench/galaxysim_layout 8192 5 > bench/results/layout-run.csv
+python3 tools/plot_experiments.py layout bench/results/layout-run.csv \
+  --out bench/results/layout-run.png
+```
+
+To compare precision, build the same native configuration with `GALAXYSIM_USE_FLOAT=ON` in a
+separate directory. Write one benchmark row from each build to a new CSV with matching kernel,
+body count and OpenMP settings. Run each build's CLI with matching simulation options and
+separate `--energy-out` paths. Pass the timing CSV and both energy logs to
+`python3 tools/plot_experiments.py precision TIMING DOUBLE_ENERGY FLOAT_ENERGY --out FIGURE`.
+
+## Sprint 5 campaign and figures
+
+Build the native double-precision binaries on the machine that will produce the report data.
+The runner needs Python 3.10 or later on Linux or WSL2. The plotter needs Matplotlib 3.7 or later.
+
+```sh
+cmake --preset native
+cmake --build --preset native
+python3 tools/run_benchmarks.py --out-dir bench/results/report-machine --dry-run
+python3 tools/run_benchmarks.py --out-dir bench/results/report-machine --max-cases=2
+```
+
+The full sweep uses 25k, 50k, 100k and 200k bodies. It times both sequential baselines and every
+parallel kernel. It records the actual team size, the median and range of five repeats, and
+machine, build and OpenMP settings. The runner saves one row after each completed configuration.
+Remove `--max-cases` to run every remaining configuration, or keep it to collect data in batches.
+Run one benchmark campaign at a time and keep the same binaries, CPU affinity and machine when
+resuming. At the largest sizes, a single configuration can take an hour or more.
+
+Use a separate directory for a smaller pilot or regenerate the figures from the saved pilot CSVs.
+
+```sh
+python3 tools/run_benchmarks.py --out-dir bench/results/pilot \
+  --sizes=4096,8192 --threads=1,2,4,6,12 --steps=3
+python3 tools/make_plots.py --results docs/results/ryzen5600-wsl2-pilot \
+  --out bench/results/pilot/figures
+```
+
+The plotter writes time, speedup and efficiency scaling figures, an optimization ladder, and
+energy drift. It uses the largest available parallel size and highest measured thread count
+by default. Pass `--size` or `--threads` to show a different measured configuration. Adjust the
+pilot thread list to fit the available CPUs when reproducing the measurements on a new machine.

@@ -3,6 +3,7 @@
 How performance is measured, so that every number in the report is reproducible and every
 comparison is fair. The kernels themselves are listed in
 [ARCHITECTURE.md](ARCHITECTURE.md#planned-kernels-the-optimization-ladder).
+See [bench/README.md](../bench/README.md) for commands to run and plot a sweep.
 
 ## The optimization ladder
 
@@ -99,10 +100,12 @@ study runs on the `n3_*` kernels via `OMP_SCHEDULE`. A short uniform-versus-clus
 ```
 timestamp,git_commit,git_dirty,host,cpu_model,logical_cpus,compiler,build_type,flags,
 real_bytes,kernel,n,steps,warmup,repeats,threads,omp_proc_bind,omp_places,omp_schedule,seed,
-time_median_s,time_min_s,time_max_s,time_per_step_s,interactions_per_s,gflops
+time_median_s,time_min_s,time_max_s,time_per_step_s,interactions_per_s,gflops,initial_condition
 ```
 
 - Working results go to `bench/results/` (git-ignored).
+- The benchmark defaults to `initial_condition=plummer`. Older CSVs imply `plummer` and accept
+  Plummer rows. Write uniform-control rows to a new-format CSV.
 - Final results used in the report are copied to `docs/results/<machine>/` and committed, so the
   graphs can be regenerated from the repository.
 
@@ -113,3 +116,114 @@ time_median_s,time_min_s,time_max_s,time_per_step_s,interactions_per_s,gflops
   them, and profile on native Linux if needed.
 - **macOS:** Apple Clang ships without OpenMP; use Homebrew GCC or `libomp`. Not a supported
   benchmark platform.
+
+## Sprint 3 local trial
+
+Measured on 2026-11-20 on an AMD Ryzen 5 5600 under Ubuntu WSL2 with GCC 15.2.0, Release
+and double precision. Each configuration used 4,096 bodies, seed 42, one warm-up step and four
+timed steps per repeat. The table gives the median per step in milliseconds from five repeats.
+The trial used `OMP_PROC_BIND=close`, `OMP_PLACES=cores`, `OMP_SCHEDULE=static,1` and
+`OMP_STACKSIZE=16M`. The all-pairs `omp_basic` kernel uses its own fixed static schedule.
+
+| Kernel | 1 thread | 2 threads | 4 threads | 8 threads |
+|---|---:|---:|---:|---:|
+| `seq` | 44.99 | | | |
+| `seq_n3` | 33.10 | | | |
+| `omp_basic` | 76.53 | 41.42 | 27.80 | 24.93 |
+| `n3_atomic` | 93.54 | 65.66 | 39.75 | 30.33 |
+| `n3_buffers` | 59.35 | 32.16 | 23.28 | 20.38 |
+| `n3_reduction` | 58.27 | 32.62 | 18.68 | 19.17 |
+
+`seq_n3` was 1.36× as fast as `seq`. The fastest configuration was `n3_reduction` at four
+threads, 1.77× the speed of `seq_n3`. Atomics were slower than both private-array
+implementations at each tested thread count. That is consistent with the synchronization cost of
+updating shared accelerations for each pair. The trial measures one size and schedule.
+
+A separate one-force-evaluation run of `n3_reduction` at 200,000 double-precision bodies
+and four threads reached 36,848 KiB peak resident memory, measured with GNU `time -v`. It
+used the affinity, schedule and worker stack settings above and an 8 MiB main thread stack.
+All accelerations were finite, with relative net force 1.74e-17. Each worker's three private
+acceleration arrays occupy 4.8 MB in total.
+
+## Sprint 4 local trials
+
+Measured on 2026-11-20 with GCC 15.2.0 and `-march=native` on the Ryzen 5 5600 under Ubuntu
+WSL2. Timings used seed 42, one warm-up step and five repeats of three timed steps. OpenMP
+used `OMP_PROC_BIND=close`, `OMP_PLACES=cores` and `OMP_STACKSIZE=16M`. The kernel comparison
+used the Plummer distribution, `OMP_SCHEDULE=static,1` for `n3_reduction`, and double precision.
+
+### Tiling and SIMD at 8,192 bodies
+
+| Kernel | Threads | Source tile | Median ms per step |
+|---|---:|---:|---:|
+| `seq` | 1 | | 137.59 |
+| `seq_n3` | 1 | | 87.06 |
+| `omp_basic` | 4 | | 101.12 |
+| `n3_reduction` | 4 | | 74.37 |
+| `tiled` | 4 | 128 | 94.17 |
+| `tiled` | 4 | 256 | 103.15 |
+| `tiled` | 4 | 512 | 95.03 |
+| `simd` | 4 | | 24.50 |
+| `tiled_simd` | 4 | 128 | 27.85 |
+| `tiled_simd` | 4 | 256 | 25.07 |
+| `tiled_simd` | 4 | 512 | 26.69 |
+
+`simd` was fastest in this trial, at 3.55× the best sequential speed and 4.13× the
+`omp_basic` speed at the same thread count. The 256-body tile was fastest for `tiled_simd`,
+and 128 was fastest for `tiled`. GCC's `-fopt-info-vec-optimized` reported 32-byte vectors in
+both SIMD force loops. The double-precision object code contained packed `vsqrtpd` and
+`vdivpd` instructions. The raw timings are in `bench/results/sprint4/kernels.csv`.
+
+### OpenMP scheduling at 3,072 bodies
+
+Each pair-once kernel ran at four threads with static, dynamic and guided schedules at chunk
+sizes 1, 16 and 64. The fastest measured combination for each kernel was
+
+| Kernel | Schedule | Median ms per step |
+|---|---|---:|
+| `n3_atomic` | `dynamic,64` | 23.82 |
+| `n3_buffers` | `dynamic,1` | 10.13 |
+| `n3_reduction` | `dynamic,16` | 8.62 |
+
+Every `omp_basic` destination row evaluates the same number of sources regardless of the
+positions, so the distribution leaves the static assignment's interaction counts unchanged.
+The control measured 14.61 ms for the uniform cube and 16.64 ms for the Plummer cluster.
+The repeat ranges overlapped at 15.73–16.91 ms. This trial measures timing variability alongside
+the distribution comparison. The CSVs and plot are in `bench/results/sprint4/scheduling/`.
+
+### Precision and memory layout
+
+At 4,096 bodies and four threads, `simd` took 6.42 ms per step in double and 3.01 ms in float,
+a 2.13× speedup. The matching 120-step simulations sampled energy every 10 steps with
+`dt=0.005` and `eps=0.02`. The largest sampled absolute relative energy drift was
+1.728e-6 in double and 1.722e-6 in float. These measurements cover the short seeded run.
+
+At 8,192 bodies and one thread, the force-only layout benchmark measured 126.71 ms for
+structure of arrays and 143.97 ms for array of structs, a 12% lower median time for structure
+of arrays. Both used the same Plummer positions, masses and force arithmetic. The benchmark
+checked accelerations before timing and after each paired repeat. The CSVs and plots are in
+`bench/results/sprint4/`.
+
+## Sprint 5 local pilot
+
+The Ryzen 5 5600 WSL2 pilot completed 74 configurations across all nine production kernels
+at 4,096 and 8,192 bodies. At 8,192, the fastest sequential kernel was `seq_n3` at 73.00 ms
+per step. The 12-thread `simd` kernel led at 11.35 ms per step, a 6.43× speedup and 53.6%
+efficiency on 12 logical CPUs. At six threads, it took 16.28 ms per step, a 4.48× speedup
+and 74.7% efficiency. `tiled_simd` led by about 0.13 ms at six threads and trailed by about
+0.55 ms at 12 threads.
+
+In the seeded 1,000-body Plummer check, both `seq` and `simd` stayed within a maximum absolute
+relative energy drift of 4.90 × 10⁻⁶ over 240 steps. The traces overlap at the scale of the
+energy-drift plot. The benchmark timings and separate energy
+traces are available with the [pilot metadata](results/ryzen5600-wsl2-pilot/).
+
+The full campaign plans 316 configurations on this 12-logical-CPU machine. A rough runtime
+estimate is 65 hours by extrapolating the 8,192-body pilot times with N², interpolating
+unmeasured thread counts and allowing twelve force evaluations per repeat. Cache effects,
+contention and host load can change that duration. See the [profiling notes](PROFILING.md)
+for the measured scaling and hardware counters.
+
+The first 25,000-body batch recorded 1.001 s per step for `seq` and 0.695 s per step for
+`seq_n3`. The energy traces use a separate 1,000-body check.
+[Full-scale checkpoint](results/ryzen5600-wsl2-full/)

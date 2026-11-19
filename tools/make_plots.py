@@ -1,0 +1,214 @@
+"""Regenerate the Sprint 5 figures from campaign CSVs."""
+
+import argparse
+import csv
+import json
+import math
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
+
+from campaign_data import KERNELS, PARALLEL, SEQUENTIAL, index_timings, read_csv
+
+
+METRICS = (
+    ("time", "Time per step", "Median time per step (ms)"),
+    ("speedup", "Speedup", "Speedup vs best sequential (×)"),
+    ("efficiency", "Parallel efficiency", "Parallel efficiency"),
+)
+
+
+def energy_data(folder, manifest):
+    config = manifest["energy"]
+    series = {}
+    expected_steps = list(range(0, config["steps"] + 1, config["every"]))
+    for kernel, threads in config["kernels"].items():
+        _, rows = read_csv(folder / f"energy-{kernel}.csv")
+        if [int(row["step"]) for row in rows] != expected_steps:
+            raise ValueError(f"energy log length or cadence differs for {kernel}")
+        times = [float(row["time"]) for row in rows]
+        drift = [float(row["rel_energy_drift"]) for row in rows]
+        if not all(math.isfinite(value) for value in drift) or not all(
+            math.isclose(time, step * float(config["dt"]), rel_tol=1e-9, abs_tol=1e-12)
+            for time, step in zip(times, expected_steps)
+        ):
+            raise ValueError(f"invalid energy log values for {kernel}")
+        series[f"{kernel} ({threads} thread{'s' if threads != 1 else ''})"] = times, drift
+    return series
+
+
+def calculate(value, baseline, threads, metric):
+    if metric == "time":
+        return value * 1000.0
+    speedup = baseline / value
+    return speedup if metric == "speedup" else speedup / threads
+
+
+def physical_cores(manifest):
+    topology = manifest["machine"]["cpu_topology"]
+    try:
+        return int(topology["Core(s) per socket"]) * int(topology["Socket(s)"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def draw_scaling(out, timings, baselines, n, threads, status, colors, physical):
+    for metric, title, ylabel in METRICS:
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), layout="constrained")
+        fig.suptitle(f"{title} · {status}")
+        by_threads, by_size = axes
+        by_threads.set_title(f"{n:,} bodies")
+        by_threads.set_xlabel("OpenMP threads")
+        by_size.set_title(f"{threads} OpenMP thread{'s' if threads != 1 else ''}")
+        by_size.set_xlabel("Bodies")
+        handles = {}
+        shown_threads = set()
+        shown_sizes = set()
+        for kernel in PARALLEL:
+            points = sorted((p, t) for (size, name, p), t in timings.items()
+                            if size == n and name == kernel)
+            if points:
+                xs, ys = zip(*points)
+                shown_threads.update(xs)
+                handles[kernel], = by_threads.plot(
+                    xs, [calculate(t, baselines[n], p, metric) for p, t in points],
+                    "o-", color=colors[kernel], label=kernel,
+                )
+            points = sorted((size, t) for (size, name, p), t in timings.items()
+                            if p == threads and name == kernel and size in baselines)
+            if points:
+                xs, ys = zip(*points)
+                shown_sizes.update(xs)
+                line, = by_size.plot(xs, [calculate(t, baselines[size], threads, metric)
+                                         for size, t in points],
+                                     "o-", color=colors[kernel], label=kernel)
+                handles.setdefault(kernel, line)
+
+        if metric == "time":
+            best_line = by_threads.axhline(baselines[n] * 1000, color="0.35", linestyle="--",
+                                           label="Best sequential")
+            ns = sorted(baselines)
+            by_size.plot(ns, [baselines[size] * 1000 for size in ns],
+                         "d--", color="0.35", label="Best sequential")
+            shown_sizes.update(ns)
+            handles["Best sequential"] = best_line
+        elif metric == "speedup":
+            line = by_threads.axhline(1, color="0.55", linestyle="--",
+                                      label="Sequential reference")
+            by_size.axhline(1, color="0.55", linestyle="--")
+            handles["Sequential reference"] = line
+        else:
+            for axis in axes:
+                axis.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+
+        if physical is not None and shown_threads and max(shown_threads) > physical:
+            line = by_threads.axvline(physical, color="0.45", linestyle=":",
+                                      label=f"{physical} physical cores")
+            handles["Physical cores"] = line
+        if shown_threads:
+            by_threads.set_xticks(sorted(shown_threads))
+        else:
+            by_threads.text(0.5, 0.45, "Parallel timings pending", transform=by_threads.transAxes,
+                            ha="center")
+        if shown_sizes:
+            by_size.set_xscale("log", base=2)
+            by_size.set_xticks(sorted(shown_sizes), [f"{size:,}" for size in sorted(shown_sizes)])
+            by_size.minorticks_off()
+        else:
+            by_size.text(0.5, 0.45, "Parallel timings pending", transform=by_size.transAxes,
+                         ha="center")
+
+        for axis in axes:
+            axis.set_ylabel(ylabel)
+            axis.grid(axis="y", alpha=0.2)
+        if handles:
+            fig.legend(handles.values(), [line.get_label() for line in handles.values()],
+                       loc="outside lower center", ncols=4, fontsize=9)
+        fig.savefig(out / f"{metric}.png", dpi=160)
+        plt.close(fig)
+
+
+def draw_ladder(path, timings, baselines, n, threads, status, colors):
+    rows = [(kernel, 1 if kernel in SEQUENTIAL else threads) for kernel in KERNELS]
+    rows = [(kernel, p, timings[n, kernel, p])
+            for kernel, p in rows if (n, kernel, p) in timings]
+    fig, ax = plt.subplots(figsize=(8.4, max(3.5, len(rows) * 0.42 + 1.2)), layout="constrained")
+    ax.set_title(f"Optimization ladder · {n:,} bodies\n{status}")
+    bars = ax.barh([f"{kernel} · {p}t" for kernel, p, _ in rows],
+                   [value * 1000 for _, _, value in rows],
+                   color=[colors[kernel] for kernel, _, _ in rows])
+    ax.bar_label(bars, [f"{baselines[n] / value:.2f}×" for _, _, value in rows], padding=5)
+    ax.set_xlim(0, max(value * 1000 for _, _, value in rows) * 1.20)
+    ax.invert_yaxis()
+    ax.set_xlabel("Median time per step (ms) · labels show speedup vs best sequential")
+    ax.set_axisbelow(True)
+    ax.grid(axis="x", alpha=0.2)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def draw_energy(path, series, manifest, status):
+    fig, ax = plt.subplots(figsize=(8.3, 4.4), layout="constrained")
+    energy = manifest["energy"]
+    ax.set_title(f"Plummer energy drift · {energy['n']:,} bodies\n{status}")
+    for index, (label, (times, drift)) in enumerate(series.items()):
+        style = ("o-", "s--")[index % 2]
+        ax.plot(times, drift, style, label=label, markerfacecolor="none")
+    ax.axhline(0, color="0.55", linewidth=1)
+    ax.set_xlabel("Time (simulation units)")
+    ax.set_ylabel("Signed relative energy drift")
+    ax.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
+    ax.grid(alpha=0.2)
+    ax.legend()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
+def generate(args):
+    manifest = json.loads((args.results / "campaign.json").read_text(encoding="utf-8"))
+    _, rows = read_csv(args.results / "benchmarks.csv")
+    timings = index_timings(rows)
+    baselines = {n: min(timings[n, k, 1] for k in SEQUENTIAL) for n in manifest["sizes"]
+                 if all((n, k, 1) in timings for k in SEQUENTIAL)}
+    if not baselines:
+        raise ValueError("need both sequential baselines at one body count")
+    parallel = {n for n, k, _ in timings if k in PARALLEL and n in baselines}
+    n = args.size or max(parallel or baselines.keys())
+    if n not in baselines:
+        raise ValueError(f"both sequential baselines are required at N={n}")
+    available_threads = {p for size, k, p in timings if size == n and k in PARALLEL}
+    threads = args.threads or max(available_threads, default=1)
+    if args.threads is not None and threads not in available_threads:
+        raise ValueError(f"no measured parallel configuration at {n:,} bodies and {threads} threads")
+    energy = energy_data(args.results, manifest)
+    colors = {kernel: plt.get_cmap("tab10")(i) for i, kernel in enumerate(KERNELS)}
+    planned = int(manifest["planned_cases"])
+    status = f"{manifest['kind'].title()} · {len(timings)}/{planned} configurations"
+    if len(timings) < planned:
+        status = f"Partial {status.lower()}"
+    args.out.mkdir(parents=True, exist_ok=True)
+    draw_scaling(args.out, timings, baselines, n, threads, status, colors, physical_cores(manifest))
+    draw_ladder(args.out / "optimization-ladder.png", timings, baselines, n, threads, status, colors)
+    draw_energy(args.out / "energy-drift.png", energy, manifest, status)
+    print(f"Five figures written to {args.out}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results", type=Path, required=True, help="Campaign CSV and manifest directory")
+    parser.add_argument("--out", type=Path, required=True, help="Directory for generated PNGs")
+    parser.add_argument("--size", type=int, help="Measured size used for the thread and ladder panels")
+    parser.add_argument("--threads", type=int, help="Measured thread count used for the size and ladder panels")
+    args = parser.parse_args()
+    try:
+        generate(args)
+    except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
+        parser.exit(1, f"Could not plot campaign: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
