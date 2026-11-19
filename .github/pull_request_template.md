@@ -19,5 +19,6 @@ cmake --preset release && cmake --build --preset release && ctest --preset relea
 - [ ] Builds with the `release` and `asan` presets with no warnings
 - [ ] Tests added or updated
 - [ ] `clang-format` applied
-- [ ] `CLAUDE.md` updated if conventions changed
+- [ ] `docs/ROADMAP.md` row updated (owner, status, PR number)
+- [ ] Docs updated if an interface, convention or decision changed (`AGENTS.md`, `docs/`)
 - [ ] For physics or kernel changes: validation results attached or described
