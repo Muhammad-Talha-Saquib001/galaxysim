@@ -1,0 +1,10 @@
+#ifndef GALAXYSIM_BENCH_BUILD_INFO_H
+#define GALAXYSIM_BENCH_BUILD_INFO_H
+
+#define BENCH_GIT_COMMIT "@bench_git_commit@"
+#define BENCH_GIT_DIRTY "@bench_git_dirty@"
+#define BENCH_COMPILER "@CMAKE_C_COMPILER_ID@ @CMAKE_C_COMPILER_VERSION@"
+#define BENCH_BUILD_TYPE "@CMAKE_BUILD_TYPE@"
+#define BENCH_FLAGS "@bench_flags@"
+
+#endif
