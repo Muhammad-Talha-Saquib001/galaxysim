@@ -51,6 +51,16 @@
             }
         },
         {
+            "name": "native-scalar",
+            "displayName": "Release, -march=native, no auto-vectorization in non-SIMD kernels",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "GALAXYSIM_NATIVE": "ON",
+                "GALAXYSIM_NO_AUTOVEC": "ON"
+            }
+        },
+        {
             "name": "ci",
             "displayName": "Release, warnings as errors",
             "inherits": "base",
@@ -65,6 +75,7 @@
         { "name": "debug", "configurePreset": "debug" },
         { "name": "asan", "configurePreset": "asan" },
         { "name": "native", "configurePreset": "native" },
+        { "name": "native-scalar", "configurePreset": "native-scalar" },
         { "name": "ci", "configurePreset": "ci" }
     ],
     "testPresets": [
@@ -72,6 +83,7 @@
         { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
         { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },
         { "name": "native", "configurePreset": "native", "output": { "outputOnFailure": true } },
+        { "name": "native-scalar", "configurePreset": "native-scalar", "output": { "outputOnFailure": true } },
         { "name": "ci", "configurePreset": "ci", "output": { "outputOnFailure": true } }
     ]
 }

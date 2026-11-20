@@ -18,6 +18,8 @@ option(GALAXYSIM_WERROR "Treat compiler warnings as errors" OFF)
 option(GALAXYSIM_NATIVE "Optimize for the host CPU (-march=native); not portable" OFF)
 option(GALAXYSIM_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(GALAXYSIM_USE_FLOAT "Store body fields in single precision" OFF)
+option(GALAXYSIM_NO_AUTOVEC
+    "Disable compiler auto-vectorization in the non-SIMD force kernels (scalar reference build)" OFF)
 set(GALAXYSIM_TILE_SIZE 256 CACHE STRING "Source bodies in each cache tile")
 if(NOT GALAXYSIM_TILE_SIZE MATCHES "^[1-9][0-9]*$" OR GALAXYSIM_TILE_SIZE GREATER 2147483647)
     message(FATAL_ERROR "GALAXYSIM_TILE_SIZE must be a positive multiple of 16 that fits in int")
@@ -75,6 +77,20 @@ set_property(SOURCE src/kernels/tiled.c src/kernels/tiled_simd.c APPEND PROPERTY
 # Softened distances use hardware square roots and the kernels do not inspect errno.
 set_property(SOURCE src/kernels/simd.c src/kernels/tiled_simd.c APPEND PROPERTY
     COMPILE_OPTIONS -fno-math-errno)
+# Scalar reference build: stop GCC from vectorizing the force kernels on its own, so each rung of
+# the optimization ladder adds one idea. The explicit `omp simd` kernels keep their vectorization.
+if(GALAXYSIM_NO_AUTOVEC)
+    set_property(SOURCE
+        src/kernels/n3_atomic.c
+        src/kernels/n3_buffers.c
+        src/kernels/n3_reduction.c
+        src/kernels/omp_basic.c
+        src/kernels/seq.c
+        src/kernels/seq_n3.c
+        src/kernels/tiled.c
+        src/kernels/zero.c
+        APPEND PROPERTY COMPILE_OPTIONS -fno-tree-vectorize)
+endif()
 if(GALAXYSIM_USE_FLOAT)
     target_compile_definitions(galaxysim PUBLIC GALAXYSIM_REAL_FLOAT)
 endif()
