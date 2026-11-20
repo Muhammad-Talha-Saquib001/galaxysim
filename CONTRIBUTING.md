@@ -21,8 +21,7 @@ Needs CMake >= 3.20 and GCC with OpenMP. Make sure `git config user.name` and `u
 set, then:
 
 ```sh
-git clone <repo-url> galaxysim && cd galaxysim
-git switch develop
+git clone <repo-url> galaxysim && cd galaxysim     # checks out main
 cmake --preset release && cmake --build --preset release && ctest --preset release
 cmake --preset asan && cmake --build --preset asan && ctest --preset asan
 ```
@@ -43,22 +42,23 @@ OpenMP threads.
 ## 3. Branch and commit
 
 ```sh
-git switch develop
-git pull
+git switch main
+git pull --ff-only
 git switch -c feature/s1-force-seq        # name from the roadmap
 ```
 
 - Commit prefixes: `feat:`, `fix:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`. Imperative,
   e.g. `feat: add seq reference kernel`.
 - Small, focused commits; one branch per roadmap row.
-- Keep your branch current with `git rebase develop` (or merge `develop` in) before opening the
+- Keep your branch current with `git rebase main` (or merge `main` in) before opening the
   PR, and re-run the tests afterwards.
 - No AI attribution in commits, code or PR text (no `Co-authored-by` lines for AI tools, no
   "Generated with" footers).
 
 ## 4. Open a pull request
 
-- Target `develop`. Fill in the PR template (`.github/pull_request_template.md`).
+- Target `main`, the default branch. Check the base before creating the PR (for example
+  `gh pr create --base main`). Fill in the PR template (`.github/pull_request_template.md`).
 - Before opening: `release` and `asan` build with no warnings and all tests pass;
   `clang-format` is clean; the ROADMAP row and any affected docs are updated.
 - For kernel or physics changes, describe the validation (which tests, measured tolerances) and
@@ -81,8 +81,14 @@ Several branches add lines to the same few files. To keep conflicts trivial:
 
 ## 6. Releases
 
-At the end, `develop` is merged into `main` through a `release/1.0` branch with a merge commit
-(not a squash) and tagged `v1.0.0`. Only the release branch ever merges into `main`.
+There are no release branches. When the project is submitted, the final commit on `main` is
+tagged by a human:
+
+```sh
+git switch main && git pull --ff-only
+git tag -a v1.0.0 -m "Course submission"
+git push origin v1.0.0
+```
 
 ## Where things are explained
 

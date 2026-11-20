@@ -1,7 +1,7 @@
 # Roadmap
 
 This file is the **source of truth for plan and status**. Git decides what is actually merged: if
-this file disagrees with `git log develop`, trust git and fix this file.
+this file disagrees with `git log main`, trust git and fix this file.
 
 - Start a branch: put your name in **Owner**, set **Status** to `in progress`.
 - Merge a branch: set **Status** to `done` and fill in **PR**, in the same PR or right after.
@@ -9,7 +9,7 @@ this file disagrees with `git log develop`, trust git and fix this file.
 - Each branch's spec (files, API, tests, acceptance criteria) is in
   [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Rules are in [AGENTS.md](../AGENTS.md).
 
-_Last reconciled with git: 2026-11-19._
+_Last reconciled with git: 2026-11-21._
 
 ## Deadline and schedule
 
@@ -42,7 +42,8 @@ they do not depend on the galaxy collision), then `s4-force-tiled`. Must items a
 
 ## Status board
 
-Branch names are `feature/<name>` unless shown otherwise.
+Branch names are `feature/<name>`. Every branch is created from and merged into `main`
+(GitHub Flow, [decision 25](DECISIONS.md)). PR #5 merged Sprints 0–6 together on 2026-11-20.
 
 ### Sprint 0: foundation (week 13)
 
@@ -54,74 +55,64 @@ Ends when `gs_bodies` and the kernel interface are merged and frozen.
 | `s0-ci` | GitHub Actions, PR template | Must | | Talha | done | #2 |
 | `s0-test-harness` | `gs_test.h`, `galaxysim_add_test` | Must | | Talha | done | #3 |
 | `s0-docs` | AGENTS.md, roadmap, plan, architecture docs | Must | | Talha | done | #4 |
-| `s0-core-types` | `real`, aligned memory, `gs_bodies`, timer | Must | | Ibrahim | in progress | |
-| `s0-kernel-interface` | Kernel struct, registry, `zero` kernel, `--kernel` | Must | core-types | Ibrahim | in progress | |
+| `s0-core-types` | `real`, aligned memory, `gs_bodies`, timer | Must | | Ibrahim | done | #5 |
+| `s0-kernel-interface` | Kernel struct, registry, `zero` kernel, `--kernel` | Must | core-types | Ibrahim | done | #5 |
 
-Core types and the kernel interface are implemented locally for Sprint 0. Local validation on
-2026-11-19 passes all 18 CTest entries with `OMP_NUM_THREADS` set to 1, 2 and 4 for every preset
-(`release`, `debug`, `asan`, `native`, `ci`) and the single-precision Release build. Builds use
-GCC 15.2.0, OpenMP 4.5 and CMake 4.2.3 on Ubuntu 26.04.1 under WSL2. Formatting passes with
-clang-format 21.1.8; invalid CLI options and kernel names return status 2.
-
-Feature PRs are pending. Sprint 0 completes and the interfaces freeze when those changes merge.
+Core types and the kernel interface merged in #5, so Sprint 0 is complete and `gs_bodies` and
+the kernel interface are frozen ([decision 12](DECISIONS.md)). Invalid CLI options and kernel
+names return status 2.
 
 ### Sprint 1: correct sequential baseline (week 14)
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s1-init-plummer` | Seeded RNG + Plummer sphere generator | Must | core-types | Ibrahim | in progress | |
-| `s1-diagnostics` | Energy, momentum, angular momentum, virial ratio | Must | core-types | Ibrahim | in progress | |
-| `s1-force-seq` | `seq` reference kernel | Must | kernel-interface | Ibrahim | in progress | |
-| `s1-integrator-leapfrog` | Kick-drift-kick leapfrog | Must | kernel-interface | Ibrahim | in progress | |
-| `s1-cli-run` | CLI runs a simulation, writes energy log CSV | Must | all of the above | Ibrahim | in progress | |
-| `s1-physics-tests` | Two-body orbit, Plummer stability, energy drift | Must | `s1-cli-run` | Ibrahim | in progress | |
-| `s1-snapshot-io` | Versioned binary snapshot writer/reader | Target | core-types | Ibrahim | in progress | |
+| `s1-init-plummer` | Seeded RNG + Plummer sphere generator | Must | core-types | Ibrahim | done | #5 |
+| `s1-diagnostics` | Energy, momentum, angular momentum, virial ratio | Must | core-types | Ibrahim | done | #5 |
+| `s1-force-seq` | `seq` reference kernel | Must | kernel-interface | Ibrahim | done | #5 |
+| `s1-integrator-leapfrog` | Kick-drift-kick leapfrog | Must | kernel-interface | Ibrahim | done | #5 |
+| `s1-cli-run` | CLI runs a simulation, writes energy log CSV | Must | all of the above | Ibrahim | done | #5 |
+| `s1-physics-tests` | Two-body orbit, Plummer stability, energy drift | Must | `s1-cli-run` | Ibrahim | done | #5 |
+| `s1-snapshot-io` | Versioned binary snapshot writer/reader | Target | core-types | Ibrahim | done | #5 |
 
-These tasks are implemented and validated locally alongside the pending Sprint 0 prerequisites.
-See the measured physics errors in
+Merged in #5. See the measured physics errors in
 [VALIDATION.md](VALIDATION.md#measured-tolerances).
 
 ### Sprint 2: first parallel version and benchmarking (week 14)
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s2-force-omp-basic` | `omp_basic` kernel + `test_kernels_match` | Must | `s1-force-seq` | Ibrahim | in progress | |
-| `s2-bench-harness` | `galaxysim_bench`, CSV with metadata, thread sweep script | Must | `s1-force-seq` | Ibrahim | in progress | |
-| `s2-init-galaxy-collision` | Two colliding disk galaxies | Target | `s1-init-plummer` | Ibrahim | in progress | |
-| `s2-snapshot-viewer` | Python snapshot reader + scatter plot | Target | `s1-snapshot-io` | Ibrahim | in progress | |
+| `s2-force-omp-basic` | `omp_basic` kernel + `test_kernels_match` | Must | `s1-force-seq` | Ibrahim | done | #5 |
+| `s2-bench-harness` | `galaxysim_bench`, CSV with metadata, thread sweep script | Must | `s1-force-seq` | Ibrahim | done | #5 |
+| `s2-init-galaxy-collision` | Two colliding disk galaxies | Target | `s1-init-plummer` | Ibrahim | done | #5 |
+| `s2-snapshot-viewer` | Python snapshot reader + scatter plot | Target | `s1-snapshot-io` | Ibrahim | done | #5 |
 
-The four tasks are implemented together in the local `feature/s2-force-omp-basic` checkout,
-which includes the pending Sprint 0 and Sprint 1 work. Local release, ASan/UBSan, and
-single-precision builds passed 39 tests at 1, 2 and 4 threads. A 6,500-body trial verified
+Merged in #5. Release, ASan/UBSan and single-precision builds pass 39 tests at 1, 2 and 4
+threads. A 6,500-body trial verified
 the sweep and plotting workflow from 1 to 12 threads. The full benchmark campaign is in Sprint 5.
 
 ### Sprint 3: Newton's third law (week 15)
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s3-force-seq-n3` | `seq_n3` sequential pair-once kernel (fair baseline) | Must | `s1-force-seq` | Ibrahim | in progress | |
-| `s3-force-n3-atomic` | `n3_atomic`: `omp atomic` updates | Must | `s2-force-omp-basic` | Ibrahim | in progress | |
-| `s3-force-n3-buffers` | `n3_buffers`: per-thread buffers, padded against false sharing | Must | `s2-force-omp-basic` | Ibrahim | in progress | |
-| `s3-force-n3-reduction` | `n3_reduction`: OpenMP array reduction | Must | `s2-force-omp-basic` | Ibrahim | in progress | |
+| `s3-force-seq-n3` | `seq_n3` sequential pair-once kernel (fair baseline) | Must | `s1-force-seq` | Ibrahim | done | #5 |
+| `s3-force-n3-atomic` | `n3_atomic`: `omp atomic` updates | Must | `s2-force-omp-basic` | Ibrahim | done | #5 |
+| `s3-force-n3-buffers` | `n3_buffers`: per-thread buffers, padded against false sharing | Must | `s2-force-omp-basic` | Ibrahim | done | #5 |
+| `s3-force-n3-reduction` | `n3_reduction`: OpenMP array reduction | Must | `s2-force-omp-basic` | Ibrahim | done | #5 |
 
-The four kernels are implemented together in the local `feature/s3-force-seq-n3` checkout
-alongside the pending Sprint 0–2 work. All 39 tests pass in release, ASan/UBSan and
-single-precision builds at 1, 2 and 4 OpenMP threads. The local timing comparison and
+Merged in #5. The local timing comparison and
 200,000-body memory check are in [BENCHMARKING.md](BENCHMARKING.md#sprint-3-local-trial).
 
 ### Sprint 4: optimizations (week 15)
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s4-force-tiled` | `tiled`: cache tiling + register blocking | Target | `s2-force-omp-basic` | Ibrahim | in progress | |
-| `s4-force-simd` | `simd` and `tiled_simd` with `#pragma omp simd` | Target | `s4-force-tiled` | Ibrahim | in progress | |
-| `s4-scheduling-study` | static / dynamic / guided on the triangular loop | Target | Sprint 3 | Ibrahim | in progress | |
-| `s4-float-experiment` | Float vs double speed and energy drift | Stretch | `s2-bench-harness` | Ibrahim | in progress | |
-| `s4-layout-study` | Array-of-structs vs structure-of-arrays micro-benchmark | Stretch | `s2-bench-harness` | Ibrahim | in progress | |
+| `s4-force-tiled` | `tiled`: cache tiling + register blocking | Target | `s2-force-omp-basic` | Ibrahim | done | #5 |
+| `s4-force-simd` | `simd` and `tiled_simd` with `#pragma omp simd` | Target | `s4-force-tiled` | Ibrahim | done | #5 |
+| `s4-scheduling-study` | static / dynamic / guided on the triangular loop | Target | Sprint 3 | Ibrahim | done | #5 |
+| `s4-float-experiment` | Float vs double speed and energy drift | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
+| `s4-layout-study` | Array-of-structs vs structure-of-arrays micro-benchmark | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
 
-The five tasks are implemented together in the local `feature/s4-force-tiled` checkout
-alongside the pending Sprint 0–3 work. All 39 tests pass in release, native, ASan/UBSan and
-single-precision builds at 1, 2 and 4 OpenMP threads. Force comparisons also pass for the
+Merged in #5. Force comparisons also pass for the
 128- and 512-body tile builds. Vectorization and the local benchmark studies are recorded in
 [BENCHMARKING.md](BENCHMARKING.md#sprint-4-local-trials).
 
@@ -129,13 +120,14 @@ single-precision builds at 1, 2 and 4 OpenMP threads. Force comparisons also pas
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim | in progress | |
-| `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim | in progress | |
-| `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim | in progress | |
-| `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | in review | #6 |
+| `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim | in progress | #5 (partial) |
+| `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim | in progress | #5 (partial) |
+| `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim | in progress | #5 (partial) |
+| `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | done | #6 |
 
-The local pilot and plot scripts are available on `feature/s5-benchmark-sweeps`. The first two
-25k baselines are recorded, with 314 full-scale configurations pending.
+The benchmark runner, plot scripts, pilot results and profiling notes merged in #5. The first two
+25k baselines are recorded, with 314 full-scale configurations pending. #6 added the scalar
+reference build ([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)).
 [Pilot data](results/ryzen5600-wsl2-pilot/) · [Full-scale checkpoint](results/ryzen5600-wsl2-full/) ·
 [Profiling notes](PROFILING.md)
 
@@ -143,13 +135,13 @@ The local pilot and plot scripts are available on `feature/s5-benchmark-sweeps`.
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s6-animation` | Galaxy collision animation | Target | `s2-snapshot-viewer`, `s2-init-galaxy-collision` | Ibrahim | in progress | |
-| `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim | in progress | |
-| `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | |
-| `release/1.0` | Merge into `main`, tag `v1.0.0` | Must | everything kept | | not started | |
+| `s6-animation` | Galaxy collision animation | Target | `s2-snapshot-viewer`, `s2-init-galaxy-collision` | Ibrahim | done | #5 |
+| `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
+| `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
+| tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
-The local `feature/s6-animation` checkout contains the renderer, demo instructions and report
-draft. Team review, the remaining full-scale measurements and the release merge are pending.
+The renderer, demo instructions, README and report draft merged in #5. Team review of the README
+and report, the remaining full-scale measurements and the `v1.0.0` tag are pending.
 
 ## Critical path and parallel work
 
