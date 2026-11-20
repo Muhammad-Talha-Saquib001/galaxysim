@@ -93,6 +93,52 @@ That is where static, dynamic and guided scheduling (and chunk sizes) genuinely 
 study runs on the `n3_*` kernels via `OMP_SCHEDULE`. A short uniform-versus-clustered run on
 `omp_basic` is kept as a **control** that shows no difference, with the explanation above.
 
+## Compiler auto-vectorization
+
+**The issue.** With `-O3`, GCC vectorizes loops on its own when it can: it computes several bodies
+in one instruction. It does this for the outer loop of `seq` and `seq_n3`, but not for the loops
+inside `#pragma omp parallel for` (`omp_basic`, `tiled`, `n3_*`), which stay one body at a
+time. Only `simd` and `tiled_simd`, which ask for it with `#pragma omp simd`, are vectorized
+among the parallel kernels. In the normal build, the sequential baseline gets this speedup for
+free while the threaded kernels do not. As a result `omp_basic` on one thread takes about twice
+as long as `seq`, even though their loops are identical, and "threads" looks like a much smaller
+win than it is.
+
+**The fix.** The official speedup baseline stays the fastest sequential code (decision 23 in
+[DECISIONS.md](DECISIONS.md)). A separate scalar build (`GALAXYSIM_NO_AUTOVEC=ON`, preset
+`native-scalar`) adds `-fno-tree-vectorize` to the non-SIMD force kernels only. In that build,
+every rung of the ladder can be compared with the one before it, because each adds one idea.
+
+**Which kernels are vectorized** (packed square root and division in the object code):
+
+| Kernel | Default build | Scalar build |
+|---|---|---|
+| `seq`, `seq_n3` | yes (by the compiler) | no |
+| `omp_basic`, `tiled`, `n3_atomic`, `n3_buffers`, `n3_reduction` | no | no |
+| `simd`, `tiled_simd` | yes (`omp simd`) | yes (`omp simd`) |
+
+**Measured on the Ryzen 5 5600X** at 8,192 bodies, 12 threads, scalar build
+([data](results/ryzen5600x-arch-autovec/)):
+
+| Rung | ms per step | Gain over previous rung |
+|---|---:|---:|
+| `seq` (scalar) | 225.91 | |
+| `omp_basic`: add threads | 46.12 | 4.90× |
+| `simd`: add SIMD | 9.84 | 4.69× |
+| `tiled_simd` vs `simd`: add tiling | 9.84 | 1.00× |
+
+Read against the vectorized `seq` (105.28 ms), threads appeared to give only 2.44×. The SIMD
+step is the same in both builds because both of its ends are parallel kernels. Tiling changes
+the time by less than the about 7% run-to-run noise of this pilot (`tiled` vs `omp_basic`:
+4–16% in the two runs), so its effect is small at this size, where the working set fits in
+cache. Total gain over scalar `seq` is 23×. Against the official baseline, the vectorized
+`seq_n3` (70.10 ms), `simd` is 7.0× faster.
+
+Checking a build: count packed versus scalar instructions with
+`objdump -d <kernel>.c.o | grep -cE 'v?(sqrt|div)p[sd]'` (packed) and `'v?(sqrt|div)s[sd]'`
+(scalar). The counts for both builds are in
+[vectorization.csv](results/ryzen5600x-arch-autovec/vectorization.csv).
+
 ## Results file format
 
 `galaxysim_bench` appends one CSV row per (kernel, N, threads) configuration. Columns:

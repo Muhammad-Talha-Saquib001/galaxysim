@@ -44,6 +44,16 @@ The compiler emitted packed double-precision square root and division. Tiling al
 raised the step time slightly at 8,192 bodies. Its effect depends on the working set and
 tile size. [Profiling](PROFILING.md) · [Tiling and scheduling studies](BENCHMARKING.md#sprint-4-local-trials)
 
+The table above understates what threading contributes. GCC vectorizes the outer loop of `seq`
+and `seq_n3` automatically, computing several bodies per instruction, but leaves the loops inside
+OpenMP parallel regions scalar. As a result `omp_basic` on one thread is about twice as slow as
+`seq`, despite identical loops. A second build that disables auto-vectorization in the non-SIMD
+kernels makes each rung comparable. On a Ryzen 5 5600X at 8,192 bodies and 12 threads, it
+shows threads giving 4.90× over scalar `seq` and SIMD a further 4.69×. Against the vectorized
+`seq`, threads had appeared to give only 2.44×. Tiling stayed within the run-to-run noise. The
+official speedups above still use the fastest sequential code, so they are unaffected.
+[Auto-vectorization check](BENCHMARKING.md#compiler-auto-vectorization)
+
 ## Scaling and scope
 
 On the six-core, twelve-logical-CPU pilot machine, `simd` took 16.28 ms/step at six threads

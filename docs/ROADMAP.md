@@ -132,6 +132,7 @@ single-precision builds at 1, 2 and 4 OpenMP threads. Force comparisons also pas
 | `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim | in progress | |
 | `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim | in progress | |
 | `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim | in progress | |
+| `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | in review | #6 |
 
 The local pilot and plot scripts are available on `feature/s5-benchmark-sweeps`. The first two
 25k baselines are recorded, with 314 full-scale configurations pending.
