@@ -45,11 +45,14 @@ ctest --preset release            # test
 | `debug` | Debug build |
 | `asan` | Debug + AddressSanitizer + UBSan + `-Werror` |
 | `native` | Release + `-march=native` (fastest, not portable) |
+| `native-scalar` | `native` without compiler auto-vectorization in non-SIMD kernels (benchmark reference only) |
 | `ci` | Release + `-Werror` (what CI builds) |
 
 CMake options, all OFF by default: `GALAXYSIM_WERROR` (`-Werror`), `GALAXYSIM_NATIVE`
 (`-march=native`), `GALAXYSIM_SANITIZE` (ASan + UBSan), `GALAXYSIM_USE_FLOAT` (switch `real` to
-`float`). `GALAXYSIM_TILE_SIZE` sets the source tile length for `tiled` and `tiled_simd`.
+`float`), `GALAXYSIM_NO_AUTOVEC` (adds `-fno-tree-vectorize` to the non-SIMD force kernels for
+the scalar reference build; see [BENCHMARKING.md](docs/BENCHMARKING.md#compiler-auto-vectorization)).
+`GALAXYSIM_TILE_SIZE` sets the source tile length for `tiled` and `tiled_simd`.
 Use a positive multiple of 16. The default is 256. Personal presets go in
 `CMakeUserPresets.json` (git-ignored).
 
