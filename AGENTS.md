@@ -95,19 +95,22 @@ clang-format -i path/to/changed.c                                          # fix
 - Benchmarks never run in CI and never inside tests.
 - Run `clang-format` (config in `.clang-format`: LLVM style, 4-space indent, 100 columns) on
   changed C files.
-- Never commit directly to `main` or `develop`. Never push, force-push or rewrite shared history
+- Never commit directly to `main`. Never push, force-push or rewrite shared history
   from an AI tool; humans push.
 - **No AI attribution anywhere**: no `Co-authored-by` trailers for AI tools, no "Generated
   with/by" lines, no AI-mention comments, in code, commits, PR descriptions or docs.
 
 ## Git conventions
 
-- Gitflow. `develop` is the integration branch, `main` only receives releases.
-- Branch from `develop` as `feature/sN-short-name`, using the branch names in
+- GitHub Flow. `main` is the only long-lived branch and must always build and pass the tests.
+  There is no `develop` branch and there are no release branches; a release is a tag on `main`
+  (e.g. `v1.0.0`).
+- Branch from an up-to-date `main` as `feature/sN-short-name`, using the branch names in
   [docs/ROADMAP.md](docs/ROADMAP.md) (e.g. `feature/s1-force-seq`).
+- Every PR targets `main`. Check the base branch before creating a PR.
 - Commit prefixes: `feat:`, `fix:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`. Imperative,
   lowercase after the prefix, e.g. `feat: add Plummer sphere generator`.
-- Feature PRs are **squash merged** into `develop`, so the PR title becomes the commit message
+- Feature PRs are **squash merged** into `main`, so the PR title becomes the commit message
   and must follow the same prefix style.
 - Use `git switch`, not `git checkout`.
 - Details and the PR checklist: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -154,7 +157,7 @@ is built by `s0-kernel-interface`. Once that branch has merged:
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and PRs to `develop` and `main`:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and PRs to `main`:
 
 - `format`: `clang-format --dry-run --Werror` on every tracked `*.c` / `*.h`.
 - `build-test`: `ci` preset (Release + `-Werror`) and a single-precision Release build, with

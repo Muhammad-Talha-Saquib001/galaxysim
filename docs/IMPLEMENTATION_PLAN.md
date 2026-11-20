@@ -11,7 +11,7 @@ writing code, and the team reviews that as part of the PR.
 
 **Every branch, without exception:**
 
-- Branches from an up-to-date `develop`; named `feature/<branch>` from the roadmap.
+- Branches from an up-to-date `main`; named `feature/<branch>` from the roadmap.
 - Builds with `release` and `asan` with no warnings; all tests pass at 1, 2 and 4 threads.
 - `clang-format` clean; follows the rules in [AGENTS.md](../AGENTS.md).
 - Updates its ROADMAP row, and any doc whose facts it changes.
@@ -318,7 +318,7 @@ slower than `omp_basic`.
 | `s6-animation` (Target) | `tools/animate.py`: galaxy collision video (10k–20k bodies, hundreds of steps) | MP4/GIF produced from snapshots in one command |
 | `s6-readme` | Final README: what, results (ladder chart), how to build, run and reproduce | Reviewed by the team |
 | `s6-report` | Report: problem, design, each optimization (idea, expected, measured), scaling analysis, validation, limitations | Submitted format agreed with the course |
-| `release/1.0` | Merge `develop` into `main` with a merge commit, tag `v1.0.0` | CI green on `main` |
+| tag `v1.0.0` | Tag the submitted commit on `main` as `v1.0.0` | CI green on `main` |
 
 ### Implementation and verification
 
