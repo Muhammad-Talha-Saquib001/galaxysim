@@ -9,7 +9,6 @@ SEQUENTIAL = ("seq", "seq_n3", "seq_simd")
 PARALLEL = ("omp_basic", "n3_atomic", "n3_buffers", "n3_reduction", "tiled", "simd", "tiled_simd",
             "n3_simd")
 KERNELS = SEQUENTIAL + PARALLEL
-SIZES = (25000, 50000, 100000, 200000)
 COMPARISON_FIELDS = (
     "git_commit", "git_dirty", "host", "cpu_model", "logical_cpus", "compiler", "build_type",
     "flags", "real_bytes", "steps", "warmup", "repeats", "omp_proc_bind", "omp_places",

@@ -108,29 +108,32 @@ static int time_repeats(const options *opts, double *seconds) {
     gs_force_params p = {.G = GS_REAL(1.0), .softening = GS_REAL(0.01)};
     const real dt = GS_REAL(0.01);
     const gs_kernel *kernel = opts->kernel;
-    int ok = 1;
-    for (size_t repeat = 0; ok && repeat < opts->repeats; ++repeat) {
-        gs_bodies_copy(&working, &initial);
-        void *workspace = NULL;
-        if (kernel->init(&workspace, &working, &p) != 0) {
-            fprintf(stderr, "Could not initialize %s\n", kernel->name);
-            ok = 0;
-            break;
-        }
-        gs_leapfrog_init(&working, kernel, workspace, &p);
-        for (size_t i = 0; i < opts->warmup; ++i) {
-            gs_leapfrog_step(&working, kernel, workspace, &p, dt);
-        }
+    /* Set up and warm up once, then time the repeats back to back. The all-pairs cost does not
+       depend on where the bodies are, so continuing the same run keeps every repeat comparable
+       while skipping a re-initialization and extra warm-up per repeat. */
+    gs_bodies_copy(&working, &initial);
+    void *workspace = NULL;
+    if (kernel->init(&workspace, &working, &p) != 0) {
+        fprintf(stderr, "Could not initialize %s\n", kernel->name);
+        gs_bodies_free(&working);
+        gs_bodies_free(&initial);
+        return 0;
+    }
+    gs_leapfrog_init(&working, kernel, workspace, &p);
+    for (size_t i = 0; i < opts->warmup; ++i) {
+        gs_leapfrog_step(&working, kernel, workspace, &p, dt);
+    }
+    for (size_t repeat = 0; repeat < opts->repeats; ++repeat) {
         double start = gs_wtime();
         for (size_t i = 0; i < opts->steps; ++i) {
             gs_leapfrog_step(&working, kernel, workspace, &p, dt);
         }
         seconds[repeat] = gs_wtime() - start;
-        kernel->cleanup(workspace);
     }
+    kernel->cleanup(workspace);
     gs_bodies_free(&working);
     gs_bodies_free(&initial);
-    return ok;
+    return 1;
 }
 
 static int compare_seconds(const void *a, const void *b) {

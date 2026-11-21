@@ -136,15 +136,18 @@ def draw_ladder(path, timings, baselines, n, threads, status, colors):
     rows = [(kernel, 1 if kernel in SEQUENTIAL else threads) for kernel in KERNELS]
     rows = [(kernel, p, timings[n, kernel, p])
             for kernel, p in rows if (n, kernel, p) in timings]
+    plain = timings.get((n, "seq", 1))
     fig, ax = plt.subplots(figsize=(8.4, max(3.5, len(rows) * 0.42 + 1.2)), layout="constrained")
     ax.set_title(f"Optimization ladder · {n:,} bodies\n{status}")
     bars = ax.barh([f"{kernel} · {p}t" for kernel, p, _ in rows],
                    [value * 1000 for _, _, value in rows],
                    color=[colors[kernel] for kernel, _, _ in rows])
-    ax.bar_label(bars, [f"{baselines[n] / value:.2f}×" for _, _, value in rows], padding=5)
-    ax.set_xlim(0, max(value * 1000 for _, _, value in rows) * 1.20)
+    labels = [f"{baselines[n] / value:.2f}×" + (f" · {plain / value:.1f}× vs seq" if plain else "")
+              for _, _, value in rows]
+    ax.bar_label(bars, labels, padding=5)
+    ax.set_xlim(0, max(value * 1000 for _, _, value in rows) * 1.35)
     ax.invert_yaxis()
-    ax.set_xlabel("Median time per step (ms) · labels show speedup vs best sequential")
+    ax.set_xlabel("Median time per step (ms) · labels: speedup vs best sequential · total gain vs seq")
     ax.set_axisbelow(True)
     ax.grid(axis="x", alpha=0.2)
     fig.savefig(path, dpi=160)
@@ -172,37 +175,56 @@ def generate(args):
     manifest = json.loads((args.results / "campaign.json").read_text(encoding="utf-8"))
     _, rows = read_csv(args.results / "benchmarks.csv")
     timings = index_timings(rows)
-    baselines = {n: min(timings[n, k, 1] for k in SEQUENTIAL) for n in manifest["sizes"]
-                 if all((n, k, 1) in timings for k in SEQUENTIAL)}
+    sizes = sorted({n for n, _, _ in timings})
+    # The best sequential time uses every sequential kernel measured at that size, so results
+    # recorded before seq_simd existed still plot (with the baselines they have).
+    baselines = {n: min(timings[n, k, 1] for k in SEQUENTIAL if (n, k, 1) in timings)
+                 for n in sizes if any((n, k, 1) in timings for k in SEQUENTIAL)}
     if not baselines:
-        raise ValueError("need both sequential baselines at one body count")
-    parallel = {n for n, k, _ in timings if k in PARALLEL and n in baselines}
-    n = args.size or max(parallel or baselines.keys())
+        raise ValueError("need a sequential baseline at one body count")
+
+    def thread_counts(size):
+        return {p for s, k, p in timings if s == size and k in PARALLEL}
+
+    # Thread-scaling panels need a size measured at several thread counts (the scaling tier);
+    # the size-scaling panels and the ladder use the highest thread count, measured at every size.
+    scaling_sizes = [s for s in baselines if len(thread_counts(s)) >= 3]
+    n = args.size or max(scaling_sizes or baselines)
     if n not in baselines:
-        raise ValueError(f"both sequential baselines are required at N={n}")
-    available_threads = {p for size, k, p in timings if size == n and k in PARALLEL}
-    threads = args.threads or max(available_threads, default=1)
-    if args.threads is not None and threads not in available_threads:
-        raise ValueError(f"no measured parallel configuration at {n:,} bodies and {threads} threads")
+        raise ValueError(f"a sequential baseline is required at N={n}")
+    all_threads = {p for _, k, p in timings if k in PARALLEL}
+    threads = args.threads or max(all_threads, default=1)
+    if args.threads is not None and threads not in all_threads:
+        raise ValueError(f"no measured parallel configuration at {threads} threads")
+    ladder_sizes = [s for s in baselines if threads in thread_counts(s)]
+    ladder_n = args.ladder_size or max(ladder_sizes or [n])
+    if ladder_n not in baselines:
+        raise ValueError(f"a sequential baseline is required at N={ladder_n}")
     energy = energy_data(args.results, manifest)
-    colors = {kernel: plt.get_cmap("tab20")(i) for i, kernel in enumerate(KERNELS)}
+    # Ten distinct hues, then black, so no two kernels share a colour.
+    palette = [plt.get_cmap("tab10")(i) for i in range(10)] + ["black"]
+    colors = {kernel: palette[i % len(palette)] for i, kernel in enumerate(KERNELS)}
     planned = int(manifest["planned_cases"])
     status = f"{manifest['kind'].title()} · {len(timings)}/{planned} configurations"
     if len(timings) < planned:
         status = f"Partial {status.lower()}"
     args.out.mkdir(parents=True, exist_ok=True)
     draw_scaling(args.out, timings, baselines, n, threads, status, colors, physical_cores(manifest))
-    draw_ladder(args.out / "optimization-ladder.png", timings, baselines, n, threads, status, colors)
+    draw_ladder(args.out / "optimization-ladder.png", timings, baselines, ladder_n, threads, status,
+                colors)
     draw_energy(args.out / "energy-drift.png", energy, manifest, status)
-    print(f"Five figures written to {args.out}")
+    print(f"Five figures written to {args.out} (thread scaling at N={n:,}, "
+          f"ladder at N={ladder_n:,}, {threads} threads)")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, required=True, help="Campaign CSV and manifest directory")
     parser.add_argument("--out", type=Path, required=True, help="Directory for generated PNGs")
-    parser.add_argument("--size", type=int, help="Measured size used for the thread and ladder panels")
-    parser.add_argument("--threads", type=int, help="Measured thread count used for the size and ladder panels")
+    parser.add_argument("--size", type=int, help="Measured size used for the thread-scaling panels")
+    parser.add_argument("--ladder-size", type=int, help="Measured size used for the optimization ladder")
+    parser.add_argument("--threads", type=int,
+                        help="Measured thread count used for the size-scaling and ladder panels")
     args = parser.parse_args()
     try:
         generate(args)

@@ -57,11 +57,15 @@ is worth:
 
 - **Time only the force loop and integration**, never setup, initial conditions or file output.
   Use `gs_wtime()` (wall clock).
-- **Warm-up:** run at least one untimed step first (page faults, CPU frequency ramp-up, thread
-  pool creation).
-- **Repeat 5 times and report the median**, plus min and max to show the noise.
-- **Pin threads:** `OMP_PROC_BIND=close` (or `spread`) and `OMP_PLACES=cores` (or `threads` for
-  the hyperthreading runs). Record which.
+- **Set up and warm up once per configuration:** one initial force evaluation and one untimed
+  warm-up step (page faults, CPU frequency ramp-up, thread pool creation), then the timed repeats
+  back to back. The all-pairs cost does not depend on where the bodies are, so continuing the run
+  keeps the repeats comparable.
+- **3 repeats of 5 steps; report the median**, plus min and max to show the noise. Each step at
+  the campaign sizes is 0.6–40 billion interactions, so one repeat already lasts long enough to
+  average out short disturbances (decision 30).
+- **Pin threads:** the campaign runner sets `OMP_PROC_BIND=spread`, `OMP_PLACES=cores`,
+  `OMP_SCHEDULE=static,1` and `OMP_STACKSIZE=16M`, and records them in every row.
 - **Fixed seed** for initial conditions.
 - **Quiet machine:** plugged in, performance power mode, nothing heavy running, same conditions
   for every run in a comparison.
@@ -74,8 +78,8 @@ is worth:
 
 | Purpose | Bodies | Steps |
 |---|---|---|
-| Headline benchmarks | 100,000 – 200,000 | ~10 (each step is 10–40 billion interactions) |
-| Scaling with N | 25k, 50k, 100k, 200k | ~10 |
+| Thread scaling (scaling tier) | 25k, 50k, 100k | 3 × 5 |
+| Large size (large tier) | 200k | 3 × 5 |
 | Validation | 1,000 – 2,000 | hundreds |
 | Animation | 10,000 – 20,000 | hundreds |
 
@@ -83,8 +87,21 @@ The submitted proposal said 5,000 to 50,000 bodies; the course brief asks for 10
 plan deliberately goes larger (see [DECISIONS.md](DECISIONS.md)). Memory is not a constraint:
 about 80 bytes per body, so 200,000 bodies is about 16 MB.
 
-Thread counts: 1, 2, 4, then every step up to the number of physical cores, then up to the
-number of logical CPUs (to show the hyperthreading effect).
+**Two tiers** (decision 30) keep the campaign to one evening:
+
+- **Scaling tier:** 25k, 50k and 100k bodies; every parallel kernel at 1, 2, 4, the physical-core
+  count and the logical-CPU count. These points show the speedup curve and the hyperthreading
+  step (physical → logical).
+- **Large tier:** 200k bodies; every parallel kernel at the physical-core and logical-CPU counts
+  only. Single-thread runs of slow kernels at 200k take tens of minutes each and add nothing the
+  scaling tier does not already show.
+- **Sequential baselines** (`seq`, `seq_n3`, `seq_simd`) run at every size.
+
+The runner derives the thread counts from the machine, so the same command works on any CPU.
+`python3 tools/run_benchmarks.py --out-dir <dir> --dry-run --estimate-from <pilot-dir>` prints
+the matrix and an estimated runtime, scaled by N² from a pilot on the same machine. The original
+plan (every thread count, 4 sizes, 5 × 10 steps) was estimated at about 53 hours on the
+5600X.
 
 ## Scheduling study: why the triangular loop
 
