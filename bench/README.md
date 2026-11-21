@@ -28,8 +28,8 @@ OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_PLACES=cores \
 ```
 
 The executable appends to a matching CSV or writes to standard output when `--out` is omitted.
-Each repeat starts from the same seeded Plummer distribution. The timer begins after the initial
-force evaluation and warm-up. For the sequential baseline, the timed integrator steps run
+Each run starts from the seeded Plummer distribution. After the initial force evaluation and
+the warm-up, the repeats are timed back to back on the same run. For the sequential baseline, the timed integrator steps run
 serially. Parallel results record actual OpenMP team size. The default step length and softening
 are both 0.01.
 
@@ -78,27 +78,31 @@ The runner needs Python 3.10 or later on Linux or WSL2. The plotter needs Matplo
 ```sh
 cmake --preset native
 cmake --build --preset native
-python3 tools/run_benchmarks.py --out-dir bench/results/report-machine --dry-run
-python3 tools/run_benchmarks.py --out-dir bench/results/report-machine --max-cases=2
+python3 tools/run_benchmarks.py --out-dir bench/results/report-machine --dry-run \
+  --estimate-from bench/results/pilot
+python3 tools/run_benchmarks.py --out-dir bench/results/report-machine
 ```
 
-The full sweep uses 25k, 50k, 100k and 200k bodies. It times both sequential baselines and every
-parallel kernel. It records the actual team size, the median and range of five repeats, and
-machine, build and OpenMP settings. The runner saves one row after each completed configuration.
+The final campaign has two tiers ([method](../docs/BENCHMARKING.md#sizes)): 25k, 50k and 100k
+bodies at 1, 2, 4, physical-core and logical-CPU thread counts, and 200k bodies at the
+physical-core and logical-CPU counts. The sequential baselines run at every size. Thread counts
+come from the machine. It records the actual team size, the median and range of three repeats of
+five steps, and machine, build and OpenMP settings. The runner saves one row after each completed configuration.
 Remove `--max-cases` to run every remaining configuration, or keep it to collect data in batches.
 Run one benchmark campaign at a time and keep the same binaries, CPU affinity and machine when
-resuming. At the largest sizes, a single configuration can take an hour or more.
+resuming. At 200k bodies a sequential configuration takes several minutes.
 
 Use a separate directory for a smaller pilot or regenerate the figures from the saved pilot CSVs.
 
 ```sh
 python3 tools/run_benchmarks.py --out-dir bench/results/pilot \
-  --sizes=4096,8192 --threads=1,2,4,6,12 --steps=3
+  --sizes=4096,8192 --large-sizes=none --steps=3
 python3 tools/make_plots.py --results docs/results/ryzen5600-wsl2-pilot \
   --out bench/results/pilot/figures
 ```
 
 The plotter writes time, speedup and efficiency scaling figures, an optimization ladder, and
-energy drift. It uses the largest available parallel size and highest measured thread count
-by default. Pass `--size` or `--threads` to show a different measured configuration. Adjust the
-pilot thread list to fit the available CPUs when reproducing the measurements on a new machine.
+energy drift. By default the thread-scaling panels use the largest size measured at several
+thread counts, and the size-scaling panels and ladder use the highest thread count. Pass `--size`,
+`--ladder-size` or `--threads` to show a different measured configuration. Ladder labels give
+the speedup against the best sequential kernel and the total gain against `seq`.

@@ -288,11 +288,12 @@ slower than `omp_basic`.
 
 | Branch | Scope | Acceptance |
 |---|---|---|
-| `s5-benchmark-sweeps` | Full sweeps on the one official machine: every kernel × thread counts (1, 2, 4, …, all logical cores) × sizes (25k, 50k, 100k, 200k) | Raw CSVs committed under `docs/results/` (small, with metadata); machine described |
+| `s5-benchmark-sweeps` | Final two-tier campaign on the one official machine ([method](BENCHMARKING.md#sizes)): every kernel at 25k, 50k and 100k bodies with 1, 2, 4, physical and logical thread counts, and at 200k with physical and logical counts | Raw CSVs committed under `docs/results/` (small, with metadata); machine described |
 | `s5-plots` | `tools/make_plots.py` regenerates every figure from the raw CSVs in one command | Time, speedup, efficiency vs threads and vs N; optimization-ladder chart; energy drift plot |
 | `s5-profiling` (Target) | `perf stat` / `perf record` on the main kernels; compute-bound vs memory-bound discussion; hyperthreading effect | Notes + figures for the report |
 | `s5-uniform-math-flags` | `-fno-math-errno` on every kernel source (decision 26) | One-thread `omp_basic` matches `seq`; results unchanged |
 | `s5-seq-simd-n3-simd` | `seq_simd` (the `simd` loop on one thread, a third sequential baseline) and `n3_simd` (`n3_buffers` structure with an `omp simd` row loop) | Both match `seq` in double and float at 1, 2 and 4 threads, including the smaller-team workspace reuse; packed square root and division in the default and `native-scalar` builds; registered in the campaign tools |
+| `s5-campaign-tiers` | Two tiers in `tools/run_benchmarks.py` (thread counts from the machine, 3 × 5 steps, `--estimate-from`), set-up-once timing in `bench/bench.c`, tier-aware `tools/make_plots.py` | Mini campaign runs end to end, resumes after interruption, and every figure is produced; CSV schema unchanged |
 
 ### Implementation and verification
 
@@ -300,14 +301,15 @@ slower than `omp_basic`.
   records the machine, build hashes and settings in `campaign.json`. Each completed configuration
   is validated and saved to `benchmarks.csv` before the next begins. A resume uses the same
   manifest and skips completed configurations.
-- The full matrix defaults to 25k, 50k, 100k and 200k bodies, ten steps, five repeats, one warm-up
-  and seed 42. At each size it measures `seq` and `seq_n3` at one thread, then every parallel
-  kernel with 1, 2, 4 and each count above 4 through the available logical CPUs. A pilot can
-  use smaller sizes and has its own manifest and results directory.
+- The final campaign defaults to two tiers (decision 30): 25k, 50k and 100k bodies with every
+  parallel kernel at 1, 2, 4, physical-core and logical-CPU thread counts, and 200k bodies at the
+  physical and logical counts. Five timed steps, three repeats, one warm-up and seed 42. At every
+  size it measures `seq`, `seq_n3` and `seq_simd` at one thread. A pilot can use other sizes and
+  has its own manifest and results directory.
 - `tools/make_plots.py` reads the saved CSVs and generates time, speedup and efficiency
   against thread count and N, the optimization ladder, and energy drift over time. Use the
-  faster of the two sequential times at each N. A partial campaign only contributes measured
-  points at sizes with both baselines, and the charts identify the campaign as partial.
+  fastest sequential time measured at each N. A partial campaign only contributes measured
+  points at sizes with a baseline, and the charts identify the campaign as partial.
 - Profile representative kernels at physical-core and logical-thread counts. Probe `perf` for
   hardware and software events first. Record available counters and sample the executable
   with a supported event. Document the limits of the host and use measured scaling and
