@@ -287,12 +287,13 @@ relative energy drift of 4.90 × 10⁻⁶ over 240 steps. The traces overlap at 
 energy-drift plot. The benchmark timings and separate energy
 traces are available with the [pilot metadata](results/ryzen5600-wsl2-pilot/).
 
-The full campaign plans 316 configurations on this 12-logical-CPU machine. A rough runtime
-estimate is 65 hours by extrapolating the 8,192-body pilot times with N², interpolating
-unmeasured thread counts and allowing twelve force evaluations per repeat. Cache effects,
+The full campaign then planned 316 configurations on this 12-logical-CPU machine, estimated at
+65 hours by extrapolating the 8,192-body pilot times with N², interpolating unmeasured thread
+counts and allowing twelve force evaluations per repeat. That plan is superseded by the two-tier
+campaign ([Sizes](#sizes), decision 30). Cache effects,
 contention and host load can change that duration. See the [profiling notes](PROFILING.md)
 for the measured scaling and hardware counters.
 
-The first 25,000-body batch recorded 1.001 s per step for `seq` and 0.695 s per step for
-`seq_n3`. The energy traces use a separate 1,000-body check.
+The first 25,000-body batch of that plan recorded 1.001 s per step for `seq` and 0.695 s per
+step for `seq_n3`, before `-fno-math-errno` applied to every kernel (decision 26). The energy traces use a separate 1,000-body check.
 [Full-scale checkpoint](results/ryzen5600-wsl2-full/)
