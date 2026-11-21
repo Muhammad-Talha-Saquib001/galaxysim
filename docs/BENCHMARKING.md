@@ -18,11 +18,15 @@ is worth:
    synchronization. This is an **experiment, not a guaranteed win**: report honestly which
    strategy wins, even if none beats `omp_basic`.
 4. `tiled`: cache tiling and register blocking.
-5. `simd`, `tiled_simd`: explicit vectorization with `#pragma omp simd`.
-6. Scheduling study on the triangular loop (below).
-7. Alignment and padding against false sharing (built into `gs_bodies` and the `n3_buffers`
+5. `simd`, `tiled_simd`: explicit vectorization with `#pragma omp simd`. `seq_simd` is the same
+   loop on one thread, so the gain from threads can be separated from the gain from SIMD.
+6. `n3_simd`: the two largest ideas combined, pair-once (half the arithmetic) with per-thread
+   buffers and an `omp simd` row loop. It answers whether halving the work survives
+   vectorization, given the extra reads and writes of the acceleration buffers.
+7. Scheduling study on the triangular loop (below).
+8. Alignment and padding against false sharing (built into `gs_bodies` and the `n3_buffers`
    workspace; shown in the analysis).
-8. Stretch: float versus double, array-of-structs versus structure of arrays.
+9. Stretch: float versus double, array-of-structs versus structure of arrays.
 
 ## Metrics
 
@@ -35,10 +39,13 @@ is worth:
 | GFLOP/s | interactions per second × 20 / 10⁹ |
 
 - **T_best_seq** is the time of the fastest kernel that contains **no OpenMP parallel region**
-  (currently `seq` or `seq_n3`), at the same N. It is **not** a parallel kernel run on one
+  (`seq`, `seq_n3` or `seq_simd`), at the same N. It is **not** a parallel kernel run on one
   thread: that would include threading overhead and make the speedup look better than it is.
-  Speedup relative to a kernel's own 1-thread time may be shown too, but labelled "relative
-  speedup".
+  Because `seq_simd` is a candidate, S(p) measures what threads add on top of the best
+  single-core code. Speedup relative to a kernel's own 1-thread time may be shown too, but
+  labelled "relative speedup".
+- **Total gain** is T(`seq`) / T(p): the whole ladder against the plain reference loop, shown
+  separately from S(p) so the two are never confused.
 - **Interactions** are always counted as N·(N-1) per step, even for pair-once kernels that
   evaluate each pair once. That keeps "interactions per second" comparable as work done.
 - **20 floating-point operations per interaction** is a stated convention (a common choice for

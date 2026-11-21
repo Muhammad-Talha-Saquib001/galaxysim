@@ -291,6 +291,8 @@ slower than `omp_basic`.
 | `s5-benchmark-sweeps` | Full sweeps on the one official machine: every kernel × thread counts (1, 2, 4, …, all logical cores) × sizes (25k, 50k, 100k, 200k) | Raw CSVs committed under `docs/results/` (small, with metadata); machine described |
 | `s5-plots` | `tools/make_plots.py` regenerates every figure from the raw CSVs in one command | Time, speedup, efficiency vs threads and vs N; optimization-ladder chart; energy drift plot |
 | `s5-profiling` (Target) | `perf stat` / `perf record` on the main kernels; compute-bound vs memory-bound discussion; hyperthreading effect | Notes + figures for the report |
+| `s5-uniform-math-flags` | `-fno-math-errno` on every kernel source (decision 26) | One-thread `omp_basic` matches `seq`; results unchanged |
+| `s5-seq-simd-n3-simd` | `seq_simd` (the `simd` loop on one thread, a third sequential baseline) and `n3_simd` (`n3_buffers` structure with an `omp simd` row loop) | Both match `seq` in double and float at 1, 2 and 4 threads, including the smaller-team workspace reuse; packed square root and division in the default and `native-scalar` builds; registered in the campaign tools |
 
 ### Implementation and verification
 

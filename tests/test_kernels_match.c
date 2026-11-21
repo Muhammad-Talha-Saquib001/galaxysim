@@ -56,7 +56,8 @@ static void check_kernels(gs_bodies *reference, const gs_force_params *p, int ch
             max_error = fmax(max_error, compare(&working, reference, rms));
         }
         if (check_smaller_team && omp_get_max_threads() > 1 &&
-            strcmp(candidate->name, "n3_buffers") == 0) {
+            (strcmp(candidate->name, "n3_buffers") == 0 ||
+             strcmp(candidate->name, "n3_simd") == 0)) {
             /* An active outer region serializes the inner compute, reusing the same workspace. */
             int outer_team = 0;
 #pragma omp parallel num_threads(2)
@@ -84,6 +85,8 @@ int main(void) {
     GS_REQUIRE(gs_kernel_find("n3_atomic") != NULL);
     GS_REQUIRE(gs_kernel_find("n3_buffers") != NULL);
     GS_REQUIRE(gs_kernel_find("n3_reduction") != NULL);
+    GS_REQUIRE(gs_kernel_find("n3_simd") != NULL);
+    GS_REQUIRE(gs_kernel_find("seq_simd") != NULL);
     GS_REQUIRE(gs_kernel_find("simd") != NULL);
     GS_REQUIRE(gs_kernel_find("tiled") != NULL);
     GS_REQUIRE(gs_kernel_find("tiled_simd") != NULL);

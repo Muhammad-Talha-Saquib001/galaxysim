@@ -185,7 +185,7 @@ def generate(args):
     if args.threads is not None and threads not in available_threads:
         raise ValueError(f"no measured parallel configuration at {n:,} bodies and {threads} threads")
     energy = energy_data(args.results, manifest)
-    colors = {kernel: plt.get_cmap("tab10")(i) for i, kernel in enumerate(KERNELS)}
+    colors = {kernel: plt.get_cmap("tab20")(i) for i, kernel in enumerate(KERNELS)}
     planned = int(manifest["planned_cases"])
     status = f"{manifest['kind'].title()} · {len(timings)}/{planned} configurations"
     if len(timings) < planned:

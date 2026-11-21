@@ -11,7 +11,7 @@ bash tools/sweep_threads.sh omp_basic 6500 4 bench/results/sweep.csv
 python3 tools/plot_sweep.py bench/results/sweep.csv --out=bench/results/sweep.png
 ```
 
-The sweep runs `seq` and `seq_n3` on one thread and the selected parallel kernel at each count.
+The sweep runs `seq`, `seq_n3` and `seq_simd` on one thread and the selected parallel kernel at each count.
 Omit the maximum to use all logical CPUs available to `nproc`. The script defaults to
 `OMP_PROC_BIND=close`, `OMP_PLACES=cores` and `OMP_SCHEDULE=static,1`. Set these in the environment
 to choose a different thread placement or loop schedule. Each sweep writes a new CSV. Add

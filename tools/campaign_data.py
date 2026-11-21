@@ -5,8 +5,9 @@ import math
 from pathlib import Path
 
 
-SEQUENTIAL = ("seq", "seq_n3")
-PARALLEL = ("omp_basic", "n3_atomic", "n3_buffers", "n3_reduction", "tiled", "simd", "tiled_simd")
+SEQUENTIAL = ("seq", "seq_n3", "seq_simd")
+PARALLEL = ("omp_basic", "n3_atomic", "n3_buffers", "n3_reduction", "tiled", "simd", "tiled_simd",
+            "n3_simd")
 KERNELS = SEQUENTIAL + PARALLEL
 SIZES = (25000, 50000, 100000, 200000)
 COMPARISON_FIELDS = (

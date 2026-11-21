@@ -52,10 +52,12 @@ set(GALAXYSIM_KERNEL_SOURCES
     src/kernels/n3_atomic.c
     src/kernels/n3_buffers.c
     src/kernels/n3_reduction.c
+    src/kernels/n3_simd.c
     src/kernels/omp_basic.c
     src/kernels/registry.c
     src/kernels/seq.c
     src/kernels/seq_n3.c
+    src/kernels/seq_simd.c
     src/kernels/simd.c
     src/kernels/tiled.c
     src/kernels/tiled_simd.c

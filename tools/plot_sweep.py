@@ -7,6 +7,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from campaign_data import SEQUENTIAL
 
 COMPARISON_FIELDS = (
     "git_commit", "git_dirty", "host", "cpu_model", "logical_cpus", "compiler", "build_type",
@@ -19,7 +20,7 @@ def read_sweep(path: Path, kernel: str):
     with path.open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
 
-    sequential = [row for row in rows if row["kernel"] in ("seq", "seq_n3")]
+    sequential = [row for row in rows if row["kernel"] in SEQUENTIAL]
     parallel = [row for row in rows if row["kernel"] == kernel]
     if not sequential or not parallel:
         raise ValueError(f"Need a sequential baseline and results for {kernel}")
