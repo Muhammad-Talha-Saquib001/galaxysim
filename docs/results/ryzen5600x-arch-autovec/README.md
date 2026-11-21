@@ -1,5 +1,9 @@
 # Auto-vectorization check, Ryzen 5 5600X (Arch Linux, WSL2)
 
+> **Historical.** Measured before `-fno-math-errno` applied to every kernel (decision 26 in
+> [DECISIONS.md](../../DECISIONS.md)). It documents the original problem; the explanation and
+> current numbers are in [BENCHMARKING.md](../../BENCHMARKING.md#compiler-auto-vectorization).
+
 Two identical pilots that differ in one build setting, used to compare the optimization-ladder
 rungs fairly. The background is in
 [BENCHMARKING.md](../../BENCHMARKING.md#compiler-auto-vectorization). This is a separate

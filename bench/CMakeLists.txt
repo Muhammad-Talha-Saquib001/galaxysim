@@ -25,7 +25,7 @@ endif()
 
 string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type_upper)
 set(bench_flags "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${build_type_upper}} ${OpenMP_C_FLAGS} -Wall -Wextra -Wpedantic")
-string(APPEND bench_flags " -DGS_TILE_SIZE=${GALAXYSIM_TILE_SIZE} (tiled sources) -fno-math-errno (SIMD sources)")
+string(APPEND bench_flags " -DGS_TILE_SIZE=${GALAXYSIM_TILE_SIZE} (tiled sources) -fno-math-errno (kernel sources)")
 if(GALAXYSIM_WERROR)
     string(APPEND bench_flags " -Werror")
 endif()

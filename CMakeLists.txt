@@ -47,6 +47,20 @@ if(GALAXYSIM_SANITIZE)
     target_link_options(galaxysim_options INTERFACE -fsanitize=address,undefined)
 endif()
 
+# Force kernels, one method per file (plus the registry).
+set(GALAXYSIM_KERNEL_SOURCES
+    src/kernels/n3_atomic.c
+    src/kernels/n3_buffers.c
+    src/kernels/n3_reduction.c
+    src/kernels/omp_basic.c
+    src/kernels/registry.c
+    src/kernels/seq.c
+    src/kernels/seq_n3.c
+    src/kernels/simd.c
+    src/kernels/tiled.c
+    src/kernels/tiled_simd.c
+    src/kernels/zero.c)
+
 # Core library
 add_library(galaxysim STATIC
     src/core/bodies.c
@@ -59,24 +73,15 @@ add_library(galaxysim STATIC
     src/init/plummer.c
     src/integrator/leapfrog.c
     src/io/snapshot.c
-    src/kernels/n3_atomic.c
-    src/kernels/n3_buffers.c
-    src/kernels/n3_reduction.c
-    src/kernels/omp_basic.c
-    src/kernels/registry.c
-    src/kernels/seq.c
-    src/kernels/seq_n3.c
-    src/kernels/simd.c
-    src/kernels/tiled.c
-    src/kernels/tiled_simd.c
-    src/kernels/zero.c)
+    ${GALAXYSIM_KERNEL_SOURCES})
 target_include_directories(galaxysim PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_definitions(galaxysim PRIVATE GALAXYSIM_VERSION_STRING="${PROJECT_VERSION}")
 set_property(SOURCE src/kernels/tiled.c src/kernels/tiled_simd.c APPEND PROPERTY
     COMPILE_DEFINITIONS GS_TILE_SIZE=${GALAXYSIM_TILE_SIZE})
-# Softened distances use hardware square roots and the kernels do not inspect errno.
-set_property(SOURCE src/kernels/simd.c src/kernels/tiled_simd.c APPEND PROPERTY
-    COMPILE_OPTIONS -fno-math-errno)
+# Every kernel takes square roots of positive softened distances and never inspects errno, so
+# all kernels skip errno updates. Results are unchanged (see DECISIONS.md, entry 26); applying it
+# to every kernel keeps the optimization ladder comparing like with like.
+set_property(SOURCE ${GALAXYSIM_KERNEL_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -fno-math-errno)
 # Scalar reference build: stop GCC from vectorizing the force kernels on its own, so each rung of
 # the optimization ladder adds one idea. The explicit `omp simd` kernels keep their vectorization.
 if(GALAXYSIM_NO_AUTOVEC)
