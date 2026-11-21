@@ -273,7 +273,7 @@ slower than `omp_basic`.
   it works through source tiles and reuses each loaded source across two destination bodies.
   Measure 128, 256, and 512-source tiles using the CMake option `GALAXYSIM_TILE_SIZE`.
 - **`simd` and `tiled_simd`** use OpenMP SIMD reductions over aligned, padded source arrays.
-  Apply `-fno-math-errno` to the two SIMD sources so GCC can emit vector square roots. Verify
+  Apply `-fno-math-errno` so GCC can emit vector square roots (now applied to every kernel source; decision 26). Verify
   the generated force loops with `-fopt-info-vec-optimized` and the object code. Use the
   existing float and double force checks, including partial blocks and tiles.
 - **Scheduling** runs the three `n3_*` kernels with static, dynamic and guided schedules at

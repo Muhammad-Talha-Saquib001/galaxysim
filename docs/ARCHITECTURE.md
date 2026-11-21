@@ -183,8 +183,9 @@ cache while iterating across that destination block, loading each source once pe
 bodies. The default 256-body tile occupies 8 KiB across the four source arrays in double
 precision. `tiled_simd` vectorizes the two-destination force loop, while `simd` vectorizes the
 single-destination loop. The SIMD kernels read through `n_padded`, where zero-mass bodies
-contribute zero acceleration. Their square-root inputs are positive softened distances, so
-the build can disable math-library `errno` updates for these two files. [GCC optimization options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html)
+contribute zero acceleration. Every kernel's square-root inputs are positive softened distances,
+so the build disables math-library `errno` updates for all kernel sources (decision 26 in
+[DECISIONS.md](DECISIONS.md)). [GCC optimization options](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html)
 
 ## Physics
 
