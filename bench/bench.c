@@ -64,7 +64,8 @@ static int parse_option(const char *arg, options *opts) {
 
 static int benchmark_threads(const gs_kernel *kernel) {
     omp_set_dynamic(0);
-    if (strcmp(kernel->name, "seq") == 0 || strcmp(kernel->name, "seq_n3") == 0) {
+    if (strcmp(kernel->name, "seq") == 0 || strcmp(kernel->name, "seq_n3") == 0 ||
+        strcmp(kernel->name, "seq_simd") == 0) {
         omp_set_num_threads(1);
         return 1;
     }

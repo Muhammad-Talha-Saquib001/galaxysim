@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-KERNELS = ("n3_atomic", "n3_buffers", "n3_reduction")
+KERNELS = ("n3_atomic", "n3_buffers", "n3_reduction", "n3_simd")
 SCHEDULES = ("static", "dynamic", "guided")
 CHUNKS = (1, 16, 64)
 

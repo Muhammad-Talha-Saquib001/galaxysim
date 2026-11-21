@@ -168,6 +168,8 @@ test all use the registry, so a registered kernel is automatically selectable an
 | `tiled` | Cache tiling and register blocking on top of `omp_basic` | `s4-force-tiled` |
 | `simd` | `#pragma omp simd` inner loop on top of `omp_basic` | `s4-force-simd` |
 | `tiled_simd` | Tiling plus SIMD | `s4-force-simd` |
+| `seq_simd` | The `simd` loop on one thread, no parallel region: the fastest sequential baseline | `s5-seq-simd-n3-simd` |
+| `n3_simd` | Pair-once with per-thread buffers (as `n3_buffers`) plus an `omp simd` row loop | `s5-seq-simd-n3-simd` |
 
 Why each kernel adds one idea, and how they are compared: [BENCHMARKING.md](BENCHMARKING.md).
 

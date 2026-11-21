@@ -12,7 +12,7 @@ bodies=${2:-10000}
 max_threads=${3:-$(nproc)}
 output=${4:-$repo/bench/results/${kernel}-${bodies}.csv}
 bench=${GALAXYSIM_BENCH:-$repo/build/release/bench/galaxysim_bench}
-if [[ $kernel == seq || $kernel == seq_n3 || $kernel == zero ||
+if [[ $kernel == seq || $kernel == seq_n3 || $kernel == seq_simd || $kernel == zero ||
       ! $max_threads =~ ^[1-9][0-9]*$ || ! $bodies =~ ^[1-9][0-9]*$ ]]; then
     echo 'Provide a parallel kernel and positive body and thread counts.' >&2
     exit 2
@@ -42,7 +42,7 @@ export OMP_SCHEDULE=${OMP_SCHEDULE:-static,1}
 mkdir -p -- "$(dirname -- "$output")"
 temp=$(mktemp -- "$output.tmp.XXXXXX")
 trap 'rm -f -- "$temp"' EXIT
-for sequential in seq seq_n3; do
+for sequential in seq seq_n3 seq_simd; do
     printf 'Timing %s with one thread\n' "$sequential" >&2
     OMP_NUM_THREADS=1 "$bench" --kernel="$sequential" --n="$bodies" --out="$temp" "${extra[@]}"
 done
