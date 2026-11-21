@@ -35,7 +35,7 @@ if (( $# > 4 )); then
         esac
     done
 fi
-export OMP_PROC_BIND=${OMP_PROC_BIND:-close}
+export OMP_PROC_BIND=${OMP_PROC_BIND:-spread}
 export OMP_PLACES=${OMP_PLACES:-cores}
 export OMP_SCHEDULE=${OMP_SCHEDULE:-static,1}
 

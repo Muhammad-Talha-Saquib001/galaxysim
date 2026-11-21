@@ -4,10 +4,9 @@ How galaxysim is put together: the data layout, the kernel interface, the physic
 formats. Status of each piece is in [ROADMAP.md](ROADMAP.md); the branch that builds each piece
 is specified in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
-> **Status:** the local Sprint 4 work adds `tiled`, `simd`, and `tiled_simd`.
-> `gs_bodies` and the kernel interface become **frozen** when
-> `s0-kernel-interface` merges; after that, changes need an entry in
-> [DECISIONS.md](DECISIONS.md).
+> **Status:** everything below is implemented and merged, including all 12 kernels (`zero` plus
+> the 11 in the ladder). `gs_bodies` and the kernel interface are **frozen**
+> ([decision 12](DECISIONS.md)); changes need a new entry in [DECISIONS.md](DECISIONS.md).
 
 ## Big picture
 

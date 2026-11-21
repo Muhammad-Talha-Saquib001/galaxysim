@@ -126,10 +126,12 @@ Merged in #5. Force comparisons also pass for the
 | `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | done | #6 |
 | `s5-uniform-math-flags` | `-fno-math-errno` on every kernel so all plain loops auto-vectorize | Must | Sprint 4 kernels | Talha | done | #8 |
 | `s5-seq-simd-n3-simd` | `seq_simd` baseline and `n3_simd` (pair-once + SIMD) kernels | Must | `s5-uniform-math-flags` | Talha | done | #9 |
-| `s5-campaign-tiers` | Two-tier campaign runner, set-up-once timing, tier-aware plots | Must | `s5-seq-simd-n3-simd` | Talha | in progress | |
+| `s5-campaign-tiers` | Two-tier campaign runner, set-up-once timing, tier-aware plots | Must | `s5-seq-simd-n3-simd` | Talha | done | #10 |
 
-The benchmark runner, plot scripts, pilot results and profiling notes merged in #5. The first two
-25k baselines are recorded, with 314 full-scale configurations pending. #6 added the scalar
+The benchmark runner, plot scripts, pilot results and profiling notes merged in #5. #8–#10
+finalized all benchmark-affecting code: the original 316-configuration plan and its 25k
+checkpoint are superseded by the two-tier campaign ([decision 30](DECISIONS.md)), which runs next
+after the pre-flight checks. #6 added the scalar
 reference build ([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)).
 [Pilot data](results/ryzen5600-wsl2-pilot/) · [Full-scale checkpoint](results/ryzen5600-wsl2-full/) ·
 [Profiling notes](PROFILING.md)

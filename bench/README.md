@@ -13,7 +13,7 @@ python3 tools/plot_sweep.py bench/results/sweep.csv --out=bench/results/sweep.pn
 
 The sweep runs `seq`, `seq_n3` and `seq_simd` on one thread and the selected parallel kernel at each count.
 Omit the maximum to use all logical CPUs available to `nproc`. The script defaults to
-`OMP_PROC_BIND=close`, `OMP_PLACES=cores` and `OMP_SCHEDULE=static,1`. Set these in the environment
+`OMP_PROC_BIND=spread`, `OMP_PLACES=cores` and `OMP_SCHEDULE=static,1`, matching the campaign. Set these in the environment
 to choose a different thread placement or loop schedule. Each sweep writes a new CSV. Add
 `--steps=N`, `--warmup=N`, `--repeats=N`, `--seed=N` or `--ic=plummer|uniform` after the CSV path
 to give every kernel identical settings.
@@ -22,7 +22,7 @@ To time one configuration directly, use
 
 ```sh
 mkdir -p bench/results
-OMP_NUM_THREADS=4 OMP_PROC_BIND=close OMP_PLACES=cores \
+OMP_NUM_THREADS=4 OMP_PROC_BIND=spread OMP_PLACES=cores \
   ./build/release/bench/galaxysim_bench --kernel=omp_basic --n=6500 \
   --steps=5 --warmup=1 --repeats=5 --seed=42 --out=bench/results/one-run.csv
 ```

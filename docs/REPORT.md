@@ -58,9 +58,9 @@ On the six-core, twelve-logical-CPU pilot machine, `simd` took 16.28 ms/step at 
 and 11.35 ms/step at twelve. The additional logical workers improved throughput by 1.43×. Parallel
 efficiency against the best sequential baseline fell from 74.7% to 53.6%. A single-repeat
 12-thread SIMD check recorded 1.77 s/step at 100,000 bodies and 6.78 s/step at 200,000,
-close to the fourfold work increase predicted by direct summation. The full campaign
-currently has two 25,000-body sequential measurements out of 316 configurations. Final
-speedup and kernel rankings at larger sizes require the remaining measurements.
+close to the fourfold work increase predicted by direct summation. Final speedup and kernel
+rankings at 25k–200k bodies, including `seq_simd` and `n3_simd`, will come from the two-tier
+final campaign, which replaces the numbers in this draft.
 [Benchmark method](BENCHMARKING.md) · [Full-scale checkpoint](results/ryzen5600-wsl2-full/)
 
 ## Validation and limits
