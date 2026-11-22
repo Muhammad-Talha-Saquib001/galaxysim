@@ -11,7 +11,7 @@ galaxy disks. Direct summation costs O(N²) per step and O(N) body storage. The 
 kick–drift–kick leapfrog and stores each field in a separate aligned array so the force loops
 can read contiguous positions and masses. The CLI selects the force kernel and writes binary
 snapshots or diagnostic CSVs. The Python renderer projects saved positions onto a fixed
-plane. [Architecture](ARCHITECTURE.md) · [Demo commands](../README.md#galaxy-collision-demo)
+plane. [Architecture](ARCHITECTURE.md) · [Demo commands](USAGE.md#galaxy-collision-animation)
 
 ## Force kernels
 

@@ -1,0 +1,135 @@
+# Usage guide
+
+How to build GalaxySim, run simulations, make animations and reproduce the benchmark figures.
+Commands run from the repository root on Linux or WSL2.
+
+## Building
+
+```sh
+cmake --preset native
+cmake --build --preset native
+ctest --preset native
+```
+
+`native` adds `-march=native` and is the fastest build for the machine it runs on; the final
+benchmarks used it. `release` is the portable equivalent. All presets and CMake options are
+listed in [AGENTS.md](../AGENTS.md#build-and-test). Each preset builds into `build/<preset>/`.
+
+Set the number of OpenMP threads at run time with `OMP_NUM_THREADS`. For repeatable timings,
+also pin the threads:
+
+```sh
+export OMP_NUM_THREADS=12 OMP_PROC_BIND=spread OMP_PLACES=cores
+```
+
+## Running a simulation
+
+`galaxysim_cli` sets up the bodies, integrates them and optionally writes energy diagnostics and
+snapshots.
+
+```sh
+./build/native/galaxysim_cli --n=1000 --steps=100 --seed=42 --kernel=simd \
+  --energy-every=10 --energy-out=build/demo/energy.csv \
+  --snapshot-every=25 --out=build/demo/snapshots
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--ic=NAME` | Initial conditions: `plummer` or `galaxy-collision` | `plummer` |
+| `--n=N` | Number of bodies | 1000 |
+| `--steps=N` | Time steps; 0 writes only the initial state | 100 |
+| `--dt=VALUE` | Time step | 0.01 |
+| `--eps=VALUE` | Gravitational softening length | 0.01 |
+| `--seed=N` | Random seed; the same seed gives the same initial state | 42 |
+| `--kernel=NAME` | Force kernel; list them with `--list-kernels` | `seq` |
+| `--energy-out=PATH` | Energy CSV, written at the first and last step | none |
+| `--energy-every=N` | Also write energy every N steps | 0 |
+| `--out=DIR` | Snapshot directory, written at the first and last step | none |
+| `--snapshot-every=N` | Also write a snapshot every N steps | 0 |
+| `--mass-ratio=VALUE` | Collision only: second galaxy's mass relative to the first | 1 |
+| `--separation=VALUE` | Collision only: initial distance between the galaxies | 6 |
+| `--inclination=DEG` | Collision only: tilt of the second disk, 0 to 180 degrees | 35 |
+
+The energy CSV columns (kinetic, potential and total energy, relative drift, momentum, angular
+momentum, virial ratio) and the snapshot format are described in
+[ARCHITECTURE.md](ARCHITECTURE.md). `--help` prints the full option list.
+
+## Galaxy collision animation
+
+Install Python 3.10+ with NumPy and Matplotlib ([tools/requirements.txt](../tools/requirements.txt);
+on Arch `python-numpy python-matplotlib`, on Ubuntu `python3-numpy python3-matplotlib`). MP4
+output also needs `ffmpeg` with the `libx264` encoder.
+
+Simulate 12,000 bodies in two equal-mass galaxies for 800 steps, then encode the snapshots:
+
+```sh
+OMP_NUM_THREADS=12 OMP_PROC_BIND=spread OMP_PLACES=cores \
+  ./build/native/galaxysim_cli --ic=galaxy-collision --kernel=simd \
+  --n=12000 --steps=800 --dt=0.0125 --eps=0.06 --seed=42 --separation=5 \
+  --snapshot-every=4 --out=build/demo/collision-snapshots \
+  --energy-every=80 --energy-out=build/demo/collision-energy.csv
+python3 tools/animate.py build/demo/collision-snapshots --split-index=6000 \
+  --title="Galaxy collision" --out=build/demo/galaxy-collision.mp4
+```
+
+The simulation takes about 20 seconds on 12 threads of a Ryzen 5 5600X.
+
+- `--split-index=6000` colours the two galaxies by their original membership (the first 6,000
+  bodies belong to the first galaxy).
+- An output name ending in `.gif` makes a GIF instead of an MP4.
+- `--plane=xz` or `--plane=yz` changes the projection.
+- Use a fresh snapshot directory when you change the body count or output interval.
+
+For still images, `tools/view_snapshot.py <file>` plots one snapshot, and `tools/montage.py`
+places several side by side. The README image was made with:
+
+```sh
+python3 tools/montage.py build/demo/collision-snapshots --split-index=6000 \
+  --steps=0,300,500,800 --title="Two-galaxy collision" --out=docs/media/collision.png
+```
+
+It needs snapshots at those steps, for example from the collision run above with
+`--snapshot-every=20`.
+
+## Live viewer
+
+Watch a 6,000-body collision as it is computed, in the browser:
+
+```sh
+python3 tools/live_view.py
+```
+
+Open <http://127.0.0.1:8765/>, choose the number of CPU workers and press
+**Start simulation**. Every worker count runs the same 6,000 bodies with the same SIMD kernel,
+so any difference in speed comes from the extra threads. Stop ends the run; Ctrl+C in the
+terminal closes the viewer.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--bin PATH` | Simulator to run | `build/native/galaxysim_cli` |
+| `--port N` | Local port | 8765 |
+| `--multi-workers N` | Thread count for the multi-worker run | min(6, available CPUs) |
+
+## Benchmarks and figures
+
+The committed results can be turned back into every figure in the report:
+
+```sh
+python3 tools/make_plots.py --results docs/results/ryzen5600x-final \
+  --out build/demo/figures --ladder-size 100000
+```
+
+This writes the time, speedup and efficiency plots, the optimization ladder and the energy
+drift plot. Without `--ladder-size`, the ladder uses the largest measured size.
+
+To measure your own machine, run the campaign with a native build. The full campaign takes
+about 3.5 hours on a 6-core CPU, saves after every configuration and resumes where it stopped:
+
+```sh
+python3 tools/run_benchmarks.py --out-dir bench/results/my-machine --dry-run
+python3 tools/run_benchmarks.py --out-dir bench/results/my-machine
+```
+
+`--dry-run` prints the planned configurations without running them. Options, smaller pilot runs
+and the measurement method are in the [benchmark runner guide](../bench/README.md) and
+[BENCHMARKING.md](BENCHMARKING.md).

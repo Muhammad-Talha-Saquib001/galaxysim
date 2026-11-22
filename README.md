@@ -1,115 +1,139 @@
-# galaxysim
+# GalaxySim
 
-GalaxySim is a gravitational N-body simulator in C11 and OpenMP. It runs a Plummer star
-cluster or a two-galaxy collision and writes snapshots for plotting and animation.
+**A parallel gravitational N-body simulator in C11 and OpenMP, with a measured path from a
+plain loop to a 13× faster multicore kernel.**
 
-Every body attracts every other body, so a time step costs O(N²) pair interactions. The project
-measures the effect of OpenMP threading, Newton's third law, cache tiling and SIMD against
-sequential references.
+[![CI](https://github.com/Muhammad-Talha-Saquib001/galaxysim/actions/workflows/ci.yml/badge.svg)](https://github.com/Muhammad-Talha-Saquib001/galaxysim/actions/workflows/ci.yml)
+![C11](https://img.shields.io/badge/C-C11-blue)
+![OpenMP](https://img.shields.io/badge/OpenMP-4.5%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-## Benchmark results
+![Two galaxy disks, 12,000 bodies in total, approach, develop spiral arms, pass through each other and merge into one remnant.](docs/media/collision.png)
 
-![Optimization ladder at 100,000 bodies. n3_simd leads at 1.161 s per step on 12 threads, 7.29 times faster than the fastest sequential kernel and 13.1 times faster than seq.](docs/results/ryzen5600x-final/optimization-ladder-100k.png)
+GalaxySim computes softened Newtonian gravity between every pair of bodies, the direct O(N²)
+method, and integrates the motion with a kick–drift–kick leapfrog. It simulates a Plummer star
+cluster or two colliding disk galaxies. The project builds a ladder of force kernels, adding
+one optimization per step, and measures what each one is worth on a real multicore CPU.
+Conservation tests check that every kernel still gets the physics right.
 
-The final campaign ran eleven kernels at 25k–200k bodies on a Ryzen 5 5600X (6 cores, 12
-threads). At 100,000 bodies, `n3_simd` took 1.161 s per step on 12 threads: 7.29× faster than
-the best sequential kernel (`seq_simd`) and 13.1× faster than the plain `seq` loop. At 200,000
-bodies `tiled_simd` leads, because the pair-once kernels' per-thread buffers outgrow the L3
-cache. [Final results](docs/results/ryzen5600x-final/) · [Report](docs/REPORT.md)
+## Highlights
 
-## Build and test
+- **11 force kernels**: from the plain all-pairs loop through OpenMP threading, Newton's third
+  law, cache tiling and SIMD, to a kernel that combines pair-once evaluation with SIMD.
+- **13.1× faster than the plain loop** at 100,000 bodies on a 6-core Ryzen 5 5600X, and 7.3×
+  faster than the best single-core kernel.
+- **Validated physics**: every kernel matches the reference at 1, 2 and 4 threads in double and
+  single precision. Energy drift stays below 5 × 10⁻⁶ over 240 steps.
+- **Reproducible benchmarks**: one command runs the whole campaign and resumes after an
+  interruption; another regenerates every figure from the committed CSVs.
+- **Visual output**: binary snapshots, MP4 or GIF animation, and a live browser viewer.
 
-Requires CMake >= 3.20, Ninja and GCC with OpenMP >= 4.5 (Linux or WSL2).
+## Results
+
+Final campaign on a Ryzen 5 5600X (6 cores, 12 threads) under WSL2, at 100,000 bodies. Speedup
+is against the fastest single-core kernel, `seq_simd`; total gain is against `seq`.
+
+| Kernel | Idea | Threads | Time per step | Speedup | Total gain |
+|---|---|---:|---:|---:|---:|
+| `seq` | Plain all-pairs loop | 1 | 15.24 s | 0.56× | 1.0× |
+| `seq_simd` | Same loop with explicit SIMD | 1 | 8.46 s | 1.00× | 1.8× |
+| `omp_basic` | Each thread computes its own bodies | 12 | 2.40 s | 3.53× | 6.4× |
+| `n3_buffers` | Each pair once, per-thread buffers | 12 | 1.73 s | 4.89× | 8.8× |
+| `simd` | Threads plus SIMD | 12 | 1.50 s | 5.64× | 10.2× |
+| `n3_simd` | Each pair once, plus SIMD | 12 | 1.16 s | 7.29× | 13.1× |
+
+![Optimization ladder at 100,000 bodies: time per step for all eleven kernels, with n3_simd fastest.](docs/results/ryzen5600x-final/optimization-ladder-100k.png)
+
+At 200,000 bodies the ranking changes: the pair-once kernels' per-thread buffers (58 MB at
+12 threads) no longer fit the 32 MB L3 cache, hardware counters show their cache misses
+tripling, and `tiled_simd` becomes the fastest.
+
+[Report](docs/REPORT.md) · [All results](docs/results/ryzen5600x-final/) ·
+[Profiling](docs/PROFILING.md)
+
+## Quick start
+
+Requires Linux or WSL2, CMake 3.20+, Ninja, and GCC with OpenMP 4.5+.
 
 ```sh
 cmake --preset release
 cmake --build --preset release
 ctest --preset release
-./build/release/galaxysim_cli --n=200 --steps=10 --kernel=seq
+
+./build/release/galaxysim_cli --n=1000 --steps=100 --kernel=simd
+./build/release/galaxysim_cli --list-kernels
 ```
 
-Set the thread count with `OMP_NUM_THREADS`. Other presets (`debug`, `asan`, `native`, `ci`) are
-described in [AGENTS.md](AGENTS.md#build-and-test).
+Set the number of threads with `OMP_NUM_THREADS`. For the fastest build on your own machine, use
+the `native` preset (`-march=native`).
 
-To save diagnostics and snapshots from a seeded run, use
+## Usage
 
-```sh
-OMP_NUM_THREADS=1 ./build/release/galaxysim_cli --n=1000 --steps=100 --seed=42 \
-  --energy-every=10 --energy-out=build/energy.csv --snapshot-every=25 --out=build/snapshots
+| Task | Command | Guide |
+|---|---|---|
+| Run a simulation with diagnostics and snapshots | `galaxysim_cli --energy-out=… --out=…` | [Simulation](docs/USAGE.md#running-a-simulation) |
+| Animate a galaxy collision | `tools/animate.py <snapshots> --out=collision.mp4` | [Animation](docs/USAGE.md#galaxy-collision-animation) |
+| Watch a run live in the browser | `tools/live_view.py` | [Live viewer](docs/USAGE.md#live-viewer) |
+| Benchmark the kernels | `tools/run_benchmarks.py --out-dir=…` | [Benchmarks](docs/USAGE.md#benchmarks-and-figures) |
+| Regenerate the figures | `tools/make_plots.py --results=…` | [Figures](docs/USAGE.md#benchmarks-and-figures) |
+
+## How it works
+
+Bodies are stored as a structure of arrays: one 64-byte-aligned array per field, padded with
+zero-mass bodies so SIMD loops never need a remainder. Each force method is a separate kernel
+file behind a common `init` / `compute` / `cleanup` interface, selected by name from a registry.
+The integrator, tests and benchmarks work with any kernel unchanged.
+[Architecture](docs/ARCHITECTURE.md)
+
+<details>
+<summary>All eleven kernels</summary>
+
+| Kernel | Method |
+|---|---|
+| `seq` | Sequential all-pairs gravity, the correctness reference |
+| `seq_n3` | Sequential, evaluating each pair once (Newton's third law) |
+| `seq_simd` | Sequential all-pairs with SIMD reductions |
+| `omp_basic` | OpenMP all-pairs with static scheduling |
+| `n3_atomic` | OpenMP pair-once with atomic acceleration updates |
+| `n3_buffers` | OpenMP pair-once with per-thread acceleration buffers |
+| `n3_reduction` | OpenMP pair-once with array-section reductions |
+| `n3_simd` | OpenMP pair-once with per-thread buffers and SIMD rows |
+| `tiled` | OpenMP cache-tiled, two destinations per source load |
+| `simd` | OpenMP all-pairs with SIMD reductions |
+| `tiled_simd` | OpenMP cache-tiled with SIMD reductions |
+
+</details>
+
+## Project layout
+
 ```
-
-Use `--help` for defaults and `--list-kernels` to see the available force methods.
-
-## Galaxy collision demo
-
-Install Python 3.10+, NumPy and Matplotlib from [tools/requirements.txt](tools/requirements.txt).
-On Ubuntu or WSL2, the packages are `python3-numpy` and `python3-matplotlib`. Install `ffmpeg`
-with the H.264 encoder `libx264` for MP4 output.
-
-Generate 201 snapshots of a 12,000-body, equal-mass collision and encode them to an MP4.
-
-```sh
-cmake --preset native
-cmake --build --preset native
-mkdir -p build/sprint6
-OMP_NUM_THREADS=12 OMP_PROC_BIND=spread OMP_PLACES=cores \
-  ./build/native/galaxysim_cli --ic=galaxy-collision --kernel=simd \
-  --n=12000 --steps=800 --dt=0.0125 --eps=0.06 --seed=42 --separation=5 \
-  --snapshot-every=4 --out=build/sprint6/collision-snapshots \
-  --energy-every=80 --energy-out=build/sprint6/collision-demo-energy.csv
-python3 tools/animate.py build/sprint6/collision-snapshots --split-index=6000 \
-  --title="Galaxy collision" --out=build/sprint6/galaxy-collision.mp4
+include/galaxysim/   public headers
+src/core/            body storage, memory, timing
+src/init/            Plummer sphere and colliding-galaxy initial conditions
+src/integrator/      kick–drift–kick leapfrog
+src/kernels/         one file per force kernel, plus the registry
+src/io/              snapshots and results output
+src/app/             galaxysim_cli command-line program
+tests/               CTest correctness and physics tests
+bench/               benchmark driver
+tools/               Python plotting, animation, benchmark runner, live viewer
+docs/                design, method, report and committed results
 ```
-
-Set `OMP_NUM_THREADS` to suit your CPU. Use a fresh snapshot directory when changing the
-size or output interval. Set an output name ending in `.gif` to create a GIF with Matplotlib's
-Pillow writer. Use `--plane=xz` or `--plane=yz` to change the projection. `--split-index`
-colors the two galaxies by their original membership. For a single image, run
-`python3 tools/view_snapshot.py` with a snapshot file.
-
-## Watch a live run
-
-After building the native simulator and installing NumPy, start the local viewer from the
-repository root on Linux or WSL2.
-
-```sh
-python3 tools/live_view.py
-```
-
-Open [the local viewer](http://127.0.0.1:8765/), choose a CPU worker count and start the
-simulation. Both worker counts use the same 6,000-body collision and the same SIMD kernel.
-The browser samples positions as the solver produces them. Use Stop to end the current run
-or Ctrl+C in the terminal to close the viewer.
-
-## Reproduce the figures
-
-```sh
-python3 tools/make_plots.py --results docs/results/ryzen5600x-final \
-  --out build/sprint6/figures --ladder-size 100000
-```
-
-The command makes the optimization ladder, time, speedup, efficiency and energy figures.
-For fresh measurements or to resume a campaign, use the [benchmark runner guide](bench/README.md).
 
 ## Documentation
 
-| Document | Contents |
+| | |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, picking up work, branches, pull requests |
-| [AGENTS.md](AGENTS.md) | Rules for developers and AI coding tools: build, layout, coding, testing |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Sprints, schedule, status and owners |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Spec for each feature branch |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Data layout, kernel interface, physics, file formats |
-| [docs/VALIDATION.md](docs/VALIDATION.md) | How correctness is tested |
-| [docs/BENCHMARKING.md](docs/BENCHMARKING.md) | How performance is measured |
-| [docs/PROFILING.md](docs/PROFILING.md) | Local hardware counters and scaling analysis |
-| [docs/REPORT.md](docs/REPORT.md) | Course report draft and results |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Design decisions and their reasons |
+| **Results** | [Report](docs/REPORT.md) · [Benchmark method](docs/BENCHMARKING.md) · [Profiling](docs/PROFILING.md) · [Validation](docs/VALIDATION.md) |
+| **Design** | [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Usage guide](docs/USAGE.md) |
+| **Contributing** | [Contributing guide](CONTRIBUTING.md) · [Project rules](AGENTS.md) · [Roadmap](docs/ROADMAP.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) |
 
 ## Team
 
-Muhammad Talha Saquib, Muhammad Ibrahim Kazmi, Muhammad Burhan Farooq. Parallel and Distributed
-Computing course project.
+Built for the Parallel and Distributed Computing course, 2026, by
+Muhammad Talha Saquib ([@Muhammad-Talha-Saquib001](https://github.com/Muhammad-Talha-Saquib001)),
+Muhammad Ibrahim Kazmi ([@ibk9k](https://github.com/ibk9k)) and
+Muhammad Burhan Farooq ([@SM-Burhan-508](https://github.com/SM-Burhan-508)).
 
 ## License
 
