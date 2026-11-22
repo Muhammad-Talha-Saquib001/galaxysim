@@ -9,12 +9,13 @@ sequential references.
 
 ## Benchmark results
 
-![Pilot optimization ladder. SIMD leads at 11.35 ms per step, 6.43 times faster than the fastest sequential kernel.](docs/results/ryzen5600-wsl2-pilot/optimization-ladder.png)
+![Optimization ladder at 100,000 bodies. n3_simd leads at 1.161 s per step on 12 threads, 7.29 times faster than the fastest sequential kernel and 13.1 times faster than seq.](docs/results/ryzen5600x-final/optimization-ladder-100k.png)
 
-The Ryzen 5 5600 WSL2 pilot covers nine kernels at 4,096 and 8,192 bodies. At 8,192 bodies,
-`simd` ran at 11.35 ms per step on 12 threads, 6.43× faster than the best sequential kernel.
-The 25k–200k campaign has measured its two 25,000-body sequential baselines.
-[Pilot data](docs/results/ryzen5600-wsl2-pilot/) · [Full-scale checkpoint](docs/results/ryzen5600-wsl2-full/)
+The final campaign ran eleven kernels at 25k–200k bodies on a Ryzen 5 5600X (6 cores, 12
+threads). At 100,000 bodies, `n3_simd` took 1.161 s per step on 12 threads: 7.29× faster than
+the best sequential kernel (`seq_simd`) and 13.1× faster than the plain `seq` loop. At 200,000
+bodies `tiled_simd` leads, because the pair-once kernels' per-thread buffers outgrow the L3
+cache. [Final results](docs/results/ryzen5600x-final/) · [Report](docs/REPORT.md)
 
 ## Build and test
 
@@ -83,8 +84,8 @@ or Ctrl+C in the terminal to close the viewer.
 ## Reproduce the figures
 
 ```sh
-python3 tools/make_plots.py --results docs/results/ryzen5600-wsl2-pilot \
-  --out build/sprint6/figures
+python3 tools/make_plots.py --results docs/results/ryzen5600x-final \
+  --out build/sprint6/figures --ladder-size 100000
 ```
 
 The command makes the optimization ladder, time, speedup, efficiency and energy figures.

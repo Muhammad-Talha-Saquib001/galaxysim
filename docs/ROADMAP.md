@@ -120,8 +120,8 @@ Merged in #5. Force comparisons also pass for the
 
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
-| `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim | in progress | #5 (partial) |
-| `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim | in progress | #5 (partial) |
+| `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim, Talha | done | #5, #12 |
+| `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim, Talha | done | #5, #12 |
 | `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim | in progress | #5 (partial) |
 | `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | done | #6 |
 | `s5-uniform-math-flags` | `-fno-math-errno` on every kernel so all plain loops auto-vectorize | Must | Sprint 4 kernels | Talha | done | #8 |
@@ -129,11 +129,12 @@ Merged in #5. Force comparisons also pass for the
 | `s5-campaign-tiers` | Two-tier campaign runner, set-up-once timing, tier-aware plots | Must | `s5-seq-simd-n3-simd` | Talha | done | #10 |
 
 The benchmark runner, plot scripts, pilot results and profiling notes merged in #5. #8–#10
-finalized all benchmark-affecting code: the original 316-configuration plan and its 25k
-checkpoint are superseded by the two-tier campaign ([decision 30](DECISIONS.md)), which runs next
-after the pre-flight checks. #6 added the scalar
-reference build ([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)).
-[Pilot data](results/ryzen5600-wsl2-pilot/) · [Full-scale checkpoint](results/ryzen5600-wsl2-full/) ·
+finalized all benchmark-affecting code, replacing the original 316-configuration plan with the
+two-tier campaign ([decision 30](DECISIONS.md)). #6 added the scalar reference build
+([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)). The final campaign ran on
+the Ryzen 5 5600X on 2026-11-22 and its results, figures and pre-flight pilots merged in #12.
+Profiling on the final machine is still open.
+[Final results](results/ryzen5600x-final/) · [Pre-flight](results/ryzen5600x-preflight/) ·
 [Profiling notes](PROFILING.md)
 
 ### Sprint 6: presentation and release (week 16)
@@ -145,8 +146,8 @@ reference build ([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorizatio
 | `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
-The renderer, demo instructions, README and report draft merged in #5. Team review of the README
-and report, the remaining full-scale measurements and the `v1.0.0` tag are pending.
+The renderer, demo instructions, README and report draft merged in #5. The report now uses the final
+campaign (#12). Team review of the README and report, and the `v1.0.0` tag are pending.
 
 ## Critical path and parallel work
 

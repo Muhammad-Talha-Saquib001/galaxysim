@@ -1,0 +1,102 @@
+{
+  "schema": 2,
+  "kind": "pilot",
+  "machine": {
+    "host": "DESKTOP-GIV631V",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "distribution": "Arch Linux",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "cpu_topology": {
+      "Architecture": "x86_64",
+      "Model name": "AMD Ryzen 5 5600X 6-Core Processor",
+      "Thread(s) per core": "2",
+      "Core(s) per socket": "6",
+      "Socket(s)": "1",
+      "Hypervisor vendor": "Microsoft",
+      "Virtualization type": "full",
+      "L1d cache": "192 KiB (6 instances)",
+      "L1i cache": "192 KiB (6 instances)",
+      "L2 cache": "3 MiB (6 instances)",
+      "L3 cache": "32 MiB (1 instance)"
+    },
+    "guest_ram_bytes": 8286654464,
+    "main_stack_limit_bytes": 8388608
+  },
+  "executables": {
+    "benchmark_sha256": "5484d59c38398f97ca4971d8dd4e6c449bef7d87e33d0792c869e57169f1fad4",
+    "cli_sha256": "5e8e57de975ae09606a21f6b343d632b38e3afb49a02944645385879d3e44a67"
+  },
+  "affinity": {
+    "OMP_PROC_BIND": "spread",
+    "OMP_PLACES": "cores",
+    "OMP_SCHEDULE": "static,1",
+    "OMP_STACKSIZE": "16M"
+  },
+  "sizes": [
+    4096,
+    8192
+  ],
+  "tiers": [
+    {
+      "name": "scaling",
+      "sizes": [
+        4096,
+        8192
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        6,
+        12
+      ]
+    }
+  ],
+  "kernels": [
+    "seq",
+    "seq_n3",
+    "seq_simd",
+    "omp_basic",
+    "n3_atomic",
+    "n3_buffers",
+    "n3_reduction",
+    "tiled",
+    "simd",
+    "tiled_simd",
+    "n3_simd"
+  ],
+  "timing": {
+    "steps": 3,
+    "warmup": 1,
+    "repeats": 3,
+    "seed": 42,
+    "real_bytes": 8,
+    "initial_condition": "plummer",
+    "force_evaluations_per_case": 11
+  },
+  "energy": {
+    "n": 1000,
+    "steps": 240,
+    "dt": "0.005",
+    "eps": "0.02",
+    "every": 20,
+    "kernels": {
+      "seq": 1,
+      "simd": 4
+    }
+  },
+  "planned_cases": 86
+}

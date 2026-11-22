@@ -15,61 +15,69 @@ plane. [Architecture](ARCHITECTURE.md) · [Demo commands](../README.md#galaxy-co
 
 ## Force kernels
 
-The table uses the Ryzen 5 5600 WSL2 pilot at 8,192 bodies in a native GCC 15.2.0
-double-precision build. Each configuration ran five repeats of three timed steps with one
-warm-up and seed 42. The reported time is the median elapsed time divided by three.
-Speedup uses the fastest sequential kernel at this size, `seq_n3`.
-[Raw measurements and machine settings](results/ryzen5600-wsl2-pilot/)
+The table uses the final campaign on a Ryzen 5 5600X (6 cores, 12 logical CPUs, 32 MB L3)
+under WSL2, at 100,000 bodies, in a native GCC 16.2.1 double-precision build. Each
+configuration set up and warmed up once, then timed three repeats of five steps with seed 42;
+the reported time is the median per step. Speedup is against the fastest sequential kernel at
+this size, `seq_simd`; total gain is against `seq`.
+[Raw measurements and machine settings](results/ryzen5600x-final/)
 
-| Kernel | Design and expected effect | Threads | ms/step | Speedup |
-|---|---|---:|---:|---:|
-| `seq` | Direct all-pairs reference | 1 | 106.64 | 0.68× |
-| `seq_n3` | Apply each pair to both bodies and halve the force evaluations | 1 | 73.00 | 1.00× |
-| `omp_basic` | Give each worker independent destination rows with equal work | 12 | 41.08 | 1.78× |
-| `n3_atomic` | Evaluate each pair once and synchronize shared acceleration updates | 12 | 59.99 | 1.22× |
-| `n3_buffers` | Store updates in per-thread buffers and combine them after the loop | 12 | 34.77 | 2.10× |
-| `n3_reduction` | Use an OpenMP array reduction with private accumulators | 12 | 29.91 | 2.44× |
-| `tiled` | Reuse source tiles across destination rows to improve locality | 12 | 42.38 | 1.72× |
-| `simd` | Use packed arithmetic and SIMD reductions inside each worker's force loop | 12 | 11.35 | 6.43× |
-| `tiled_simd` | Combine cache blocking with SIMD | 12 | 11.90 | 6.13× |
+| Kernel | Design and expected effect | Threads | s/step | Speedup | Total gain |
+|---|---|---:|---:|---:|---:|
+| `seq` | Direct all-pairs reference | 1 | 15.237 | 0.56× | 1.0× |
+| `seq_n3` | Apply each pair to both bodies and halve the force evaluations | 1 | 10.706 | 0.79× | 1.4× |
+| `seq_simd` | The SIMD loop on one thread, the sequential baseline | 1 | 8.463 | 1.00× | 1.8× |
+| `omp_basic` | Give each worker independent destination rows with equal work | 12 | 2.398 | 3.53× | 6.4× |
+| `n3_atomic` | Evaluate each pair once and synchronize shared acceleration updates | 12 | 7.614 | 1.11× | 2.0× |
+| `n3_buffers` | Store updates in per-thread buffers and combine them after the loop | 12 | 1.732 | 4.89× | 8.8× |
+| `n3_reduction` | Use an OpenMP array reduction with private accumulators | 12 | 1.758 | 4.82× | 8.7× |
+| `tiled` | Reuse source tiles across destination rows to improve locality | 12 | 2.298 | 3.68× | 6.6× |
+| `simd` | Use packed arithmetic and SIMD reductions inside each worker's force loop | 12 | 1.501 | 5.64× | 10.2× |
+| `tiled_simd` | Combine cache blocking with SIMD | 12 | 1.465 | 5.78× | 10.4× |
+| `n3_simd` | Combine pair-once evaluation with per-thread buffers and SIMD | 12 | 1.161 | 7.29× | 13.1× |
 
-![Optimization ladder at 8,192 bodies](results/ryzen5600-wsl2-pilot/optimization-ladder.png)
+![Optimization ladder at 100,000 bodies](results/ryzen5600x-final/optimization-ladder-100k.png)
 
-The sequential pair-once loop lowered wall time by 32%. The two private-array kernels
-outperformed atomics. At six threads, atomics recorded 4.78× the cache misses of the array
-reduction with matching workload settings, consistent with costs from shared updates.
-At the same thread count, `simd` used about one quarter of `omp_basic`'s retired
-instructions, and cycle samples put 83% of its sampled cycles in the force worker.
-The compiler emitted packed double-precision square root and division. Tiling alone
-raised the step time slightly at 8,192 bodies. Its effect depends on the working set and
-tile size. [Profiling](PROFILING.md) · [Tiling and scheduling studies](BENCHMARKING.md#sprint-4-local-trials)
+Every kernel is built with `-fno-math-errno`, so the compiler vectorizes all plain loops
+except `n3_atomic`'s. One-thread `omp_basic` therefore takes the same time as `seq`, and the
+speedup column measures what threads add on top of the best single-core code.
+[Auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)
 
-The table above understates what threading contributes, and will be replaced by the final
-campaign. In those builds only the two SIMD kernels were compiled with `-fno-math-errno`.
-Without it, GCC could not vectorize the loops inside OpenMP parallel regions but still vectorized
-the plain sequential loops, so `omp_basic` on one thread was about twice as slow as `seq`
-despite identical code. Applying the flag to every kernel, which changes no results, removed the
-gap: at 4,096 bodies on a Ryzen 5 5600X, one-thread `omp_basic` went from 58.06 to 25.85 ms per
-step, matching `seq` at 25.93 ms. [Auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)
+Computing each pair once cut sequential time by 30%. Explicit SIMD on one core cut it by 44%.
+`n3_simd`, which combines both, was the fastest kernel from 25,000 to 100,000 bodies, at
+7.1–8.0× speedup and up to 14.4× total gain. Its efficiency exceeds 100% at low thread counts
+because it does half the arithmetic of the baseline, not because of superlinear scaling.
+The private-buffer kernels beat atomics by a wide margin. `n3_atomic` was 2.8× slower than
+`seq_n3` on one thread and slower on two threads than on one, because workers update the same
+acceleration entries and contend for their cache lines. Tiling gained 4% over `omp_basic` and
+0–3% on top of SIMD.
+[Tiling and scheduling studies](BENCHMARKING.md#sprint-4-local-trials) · [Profiling](PROFILING.md)
 
 ## Scaling and scope
 
-On the six-core, twelve-logical-CPU pilot machine, `simd` took 16.28 ms/step at six threads
-and 11.35 ms/step at twelve. The additional logical workers improved throughput by 1.43×. Parallel
-efficiency against the best sequential baseline fell from 74.7% to 53.6%. A single-repeat
-12-thread SIMD check recorded 1.77 s/step at 100,000 bodies and 6.78 s/step at 200,000,
-close to the fourfold work increase predicted by direct summation. Final speedup and kernel
-rankings at 25k–200k bodies, including `seq_simd` and `n3_simd`, will come from the two-tier
-final campaign, which replaces the numbers in this draft.
-[Benchmark method](BENCHMARKING.md) · [Full-scale checkpoint](results/ryzen5600-wsl2-full/)
+![Speedup by thread count and by size](results/ryzen5600x-final/speedup.png)
+
+At 100,000 bodies, `simd` reached 4.52× on the six physical cores and 5.64× on twelve logical
+CPUs; the second hardware thread per core added 25%. Kernel times grow fourfold when N doubles,
+as direct summation predicts: `simd` at 12 threads took 0.093, 0.374, 1.501 and 6.016 s per
+step at 25k, 50k, 100k and 200k bodies.
+
+At 200,000 bodies the pair-once kernels behave differently. `n3_buffers`, `n3_reduction` and
+`n3_simd` ran 1.5–1.75× slower on 12 threads than on 6, and `tiled_simd` became the fastest
+kernel at 5.79×. Each worker keeps private acceleration arrays of 4.8 MB at this size: 29 MB for
+6 workers fits the 32 MB L3 cache, while 58 MB for 12 does not. The likely cause is that the
+scattered buffer writes and the final sum then go to main memory; this has not been confirmed
+with hardware counters. At 100,000 bodies the buffers total 29 MB at 12 threads and no
+slowdown appears. [Final campaign results](results/ryzen5600x-final/) ·
+[Benchmark method](BENCHMARKING.md)
 
 ## Validation and limits
 
 Tests check force agreement against the sequential reference at multiple thread counts
 in both precisions, including incomplete tiles, unequal masses and a zero-mass body.
 The two-body orbit, time reversal and Plummer equilibrium tests exercise the integrator
-and conservation checks. The 1,000-body Plummer pilot sampled absolute relative energy
-drift of at most 4.90 × 10⁻⁶ over 240 steps for both `seq` and `simd`.
+and conservation checks. In the final campaign's 1,000-body Plummer check, the absolute relative energy drift stayed
+at most 4.90 × 10⁻⁶ over 240 steps for both `seq` and `simd`.
 All 39 CTest cases passed locally in release, CI double, CI float and ASan/UBSan builds.
 
 For the 12,000-body collision, the native SIMD build evolved 800 steps at `dt=0.0125`
@@ -81,5 +89,5 @@ each contain 201 frames, including the initial and final states.
 The all-pairs method places a quadratic limit on usable body counts. The softened disk
 model uses two massive central bodies and omits gas dynamics and dark matter halos.
 The collision video shows one seeded trajectory and one plane. The CPU results describe
-one Ryzen 5 system under WSL2. The hosted release and course submission remain pending
+one Ryzen 5 5600X system under WSL2. The hosted release and course submission remain pending
 team review. [Validation bounds](VALIDATION.md) · [Roadmap](ROADMAP.md)

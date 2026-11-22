@@ -92,12 +92,14 @@ Remove `--max-cases` to run every remaining configuration, or keep it to collect
 Run one benchmark campaign at a time and keep the same binaries, CPU affinity and machine when
 resuming. At 200k bodies a sequential configuration takes several minutes.
 
-Use a separate directory for a smaller pilot or regenerate the figures from the saved pilot CSVs.
+Use a separate directory for a smaller pilot. To regenerate the report figures from the final
+campaign, run `python3 tools/make_plots.py --results docs/results/ryzen5600x-final --out <dir>`
+(add `--ladder-size 100000` for the report's ladder).
 
 ```sh
 python3 tools/run_benchmarks.py --out-dir bench/results/pilot \
   --sizes=4096,8192 --large-sizes=none --steps=3
-python3 tools/make_plots.py --results docs/results/ryzen5600-wsl2-pilot \
+python3 tools/make_plots.py --results bench/results/pilot \
   --out bench/results/pilot/figures
 ```
 

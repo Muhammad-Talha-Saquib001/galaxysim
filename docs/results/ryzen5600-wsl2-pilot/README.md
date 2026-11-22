@@ -1,5 +1,9 @@
 # Ryzen 5 5600 WSL2 pilot
 
+> **Historical.** Measured before `-fno-math-errno` applied to every kernel (decision 26 in
+> [DECISIONS.md](../../DECISIONS.md)), on a different machine from the final campaign. The
+> report uses [ryzen5600x-final/](../ryzen5600x-final/).
+
 This local pilot exercises all nine production kernels at 4,096 and 8,192 bodies. It uses one
 thread for each sequential baseline and 1, 2, 4, 6 and 12 threads for each parallel kernel.
 Each configuration measures three integration steps after one warm-up, with five repeats

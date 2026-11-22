@@ -156,11 +156,27 @@ ladder fair. It stays as a reference that shows what vectorization is worth: in 
 default build.
 
 The first paired pilot ([data](results/ryzen5600x-arch-autovec/)) was measured before this fix.
-It documents the problem and is superseded by the pilot rerun before the final campaign.
+It documents the problem and is superseded by the
+[pre-flight pilots](results/ryzen5600x-preflight/) rerun before the final campaign.
 
 Checking a build: count packed versus scalar instructions with
 `objdump -d <kernel>.c.o | grep -cE 'v?(sqrt|div)p[sd]'` (packed) and `'v?(sqrt|div)s[sd]'`
 (scalar).
+
+## Final campaign
+
+The two-tier campaign ran on 2026-11-22 on the Ryzen 5 5600X under WSL2: 148 of 148
+configurations in about 3 h 20 min, against a 3.6 h estimate. The pre-flight checks (build and
+tests, a 200k crash check, the scheduling check that kept `static,1`, and the default-versus-
+scalar pilots) passed first. `seq_simd` was the fastest sequential kernel at every size, so it
+is the speedup baseline throughout.
+
+The report's ladder figure uses 100,000 bodies, the largest size where every kernel follows the
+normal pattern. At 200,000 bodies and 12 threads the pair-once kernels' per-thread buffers
+outgrow the L3 cache, which is shown and explained separately rather than in the ladder.
+Results, figures and the regeneration commands:
+[ryzen5600x-final/](results/ryzen5600x-final/) · [pre-flight](results/ryzen5600x-preflight/) ·
+[report](REPORT.md#scaling-and-scope)
 
 ## Results file format
 
