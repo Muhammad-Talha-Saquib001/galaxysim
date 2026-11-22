@@ -65,10 +65,13 @@ step at 25k, 50k, 100k and 200k bodies.
 At 200,000 bodies the pair-once kernels behave differently. `n3_buffers`, `n3_reduction` and
 `n3_simd` ran 1.5–1.75× slower on 12 threads than on 6, and `tiled_simd` became the fastest
 kernel at 5.79×. Each worker keeps private acceleration arrays of 4.8 MB at this size: 29 MB for
-6 workers fits the 32 MB L3 cache, while 58 MB for 12 does not. The likely cause is that the
-scattered buffer writes and the final sum then go to main memory; this has not been confirmed
-with hardware counters. At 100,000 bodies the buffers total 29 MB at 12 threads and no
-slowdown appears. [Final campaign results](results/ryzen5600x-final/) ·
+6 workers fits the 32 MB L3 cache, while 58 MB for 12 does not. Hardware counters support
+this: going from 6 to 12 threads tripled the cache misses per pair at 200,000 bodies for both
+`n3_simd` and `n3_buffers`, with unchanged instruction counts, but raised them far less at
+100,000, where the buffers total 29 MB at 12 threads and no slowdown appears. The generic
+miss counter does not identify the cache level, so the evidence is the pattern rather than a
+direct L3 measurement. [Final campaign results](results/ryzen5600x-final/) ·
+[Profiling](PROFILING.md#ryzen-5-5600x-the-200k-slowdown-of-pair-once-kernels) ·
 [Benchmark method](BENCHMARKING.md)
 
 ## Validation and limits

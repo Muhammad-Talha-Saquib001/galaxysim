@@ -28,6 +28,8 @@ where a step lasts about 0.1 s; at 200,000 bodies every spread is below 3%.
 - [campaign.json](campaign.json): machine, executables, tiers and timing settings
 - [energy-seq.csv](energy-seq.csv), [energy-simd.csv](energy-simd.csv): 1,000-body Plummer
   energy traces over 240 steps
+- [perf-cache.csv](perf-cache.csv): `perf stat` counters for the 200k cache check in
+  [PROFILING.md](../../PROFILING.md)
 - Figures: [speedup](speedup.png), [time per step](time.png), [efficiency](efficiency.png),
   [optimization ladder at 100k](optimization-ladder-100k.png) (the report figure),
   [optimization ladder at 200k](optimization-ladder-200k.png), [energy drift](energy-drift.png)
@@ -76,8 +78,10 @@ and `n3_simd` are about 1.5–1.75× slower at 12 threads than at 6. The repeats
 and the pre-flight crash check showed the same, so this is not noise. Each thread keeps private
 x, y and z acceleration arrays: 3 × 200,000 × 8 B = 4.8 MB per thread. At 6 threads that is
 29 MB, which fits the 32 MB L3 cache; at 12 threads it is 58 MB, which does not, so the
-scattered writes and the final sum go to main memory. The likely cause has not been confirmed
-with hardware counters. At 100k bodies (29 MB at 12 threads) the slowdown does not occur.
+scattered writes and the final sum go to main memory. At 100k bodies (29 MB at 12 threads)
+the slowdown does not occur. `perf` counters support this: from 6 to 12 threads the cache
+misses per pair triple at 200k but rise far less at 100k, with unchanged instruction counts
+([perf-cache.csv](perf-cache.csv), [analysis](../../PROFILING.md#ryzen-5-5600x-the-200k-slowdown-of-pair-once-kernels)).
 
 **`n3_atomic` loses to every other parallel kernel**, and at 2 threads it is slower than at 1
 (37.4 vs 30.4 s at 100k). Every pair does three atomic updates to body j's shared
