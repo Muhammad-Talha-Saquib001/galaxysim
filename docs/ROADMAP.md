@@ -122,7 +122,7 @@ Merged in #5. Force comparisons also pass for the
 |---|---|---|---|---|---|---|
 | `s5-benchmark-sweeps` | Full sweeps on the official machine, raw CSVs | Must | kernels to be reported | Ibrahim, Talha | done | #5, #12 |
 | `s5-plots` | One command regenerates every graph | Must | `s5-benchmark-sweeps` | Ibrahim, Talha | done | #5, #12 |
-| `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim | in progress | #5 (partial) |
+| `s5-profiling` | `perf` profiles, bottleneck analysis | Target | `s5-benchmark-sweeps` | Ibrahim, Talha | done | #5, #13 |
 | `s5-scalar-reference` | Scalar build and pilot so each ladder rung adds one idea | Must | Sprint 4 kernels | Talha | done | #6 |
 | `s5-uniform-math-flags` | `-fno-math-errno` on every kernel so all plain loops auto-vectorize | Must | Sprint 4 kernels | Talha | done | #8 |
 | `s5-seq-simd-n3-simd` | `seq_simd` baseline and `n3_simd` (pair-once + SIMD) kernels | Must | `s5-uniform-math-flags` | Talha | done | #9 |
@@ -133,7 +133,8 @@ finalized all benchmark-affecting code, replacing the original 316-configuration
 two-tier campaign ([decision 30](DECISIONS.md)). #6 added the scalar reference build
 ([auto-vectorization](BENCHMARKING.md#compiler-auto-vectorization)). The final campaign ran on
 the Ryzen 5 5600X on 2026-11-22 and its results, figures and pre-flight pilots merged in #12.
-Profiling on the final machine is still open.
+Profiling on the final machine, which confirmed the
+200k cache effect, merged in #13.
 [Final results](results/ryzen5600x-final/) · [Pre-flight](results/ryzen5600x-preflight/) ·
 [Profiling notes](PROFILING.md)
 
