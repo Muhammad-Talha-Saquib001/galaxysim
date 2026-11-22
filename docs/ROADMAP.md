@@ -143,12 +143,13 @@ Profiling on the final machine, which confirmed the
 | Branch | Goal | Tier | Depends on | Owner | Status | PR |
 |---|---|---|---|---|---|---|
 | `s6-animation` | Galaxy collision animation | Target | `s2-snapshot-viewer`, `s2-init-galaxy-collision` | Ibrahim | done | #5 |
-| `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
+| `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim, Talha | done | #5, #14 |
 | `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
-The renderer, demo instructions, README and report draft merged in #5. The report now uses the final
-campaign (#12). Team review of the README and report, and the `v1.0.0` tag are pending.
+The renderer, demo instructions, README and report draft merged in #5. The report uses the
+final campaign (#12), and #14 rewrote the README with a usage guide ([USAGE.md](USAGE.md)).
+Team review of the README and report, and the `v1.0.0` tag are pending.
 
 ## Critical path and parallel work
 
