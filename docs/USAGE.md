@@ -93,16 +93,26 @@ It needs snapshots at those steps, for example from the collision run above with
 
 ## Live viewer
 
-Watch a 6,000-body collision as it is computed, in the browser:
+Watch a galaxy collision as it is computed, in the browser:
 
 ```sh
 python3 tools/live_view.py
 ```
 
-Open <http://127.0.0.1:8765/>, choose the number of CPU workers and press
-**Start simulation**. Every worker count runs the same 6,000 bodies with the same SIMD kernel,
-so any difference in speed comes from the extra threads. Stop ends the run; Ctrl+C in the
-terminal closes the viewer.
+Open <http://127.0.0.1:8765/>, choose 6,000, 12,000, 25,000, 50,000 or 100,000 bodies
+and a CPU worker count, then press **Start simulation**. The `n3_simd` kernel computes
+every body. The plot shows one in five bodies and updates every five steps. Larger
+collisions take longer to update. **Stop** ends the run. Ctrl+C closes the viewer.
+The plot opens with a preview of the initial conditions. Use the zoom buttons to
+zoom, drag or use the arrow keys to pan, and select **Reset view** to recenter.
+
+The **Benchmarks** tab opens the recorded Ryzen 5 5600X campaign with filters by body
+count and kernel. Choose **Run on this computer** to time `n3_simd` at the selected
+body count with one through six workers, limited by the available CPUs. The local
+sweep uses the median of three single-step timings per worker count, after warm-up.
+It requires the `galaxysim_bench` target in the same build as `galaxysim_cli`.
+The viewer runs one workload at a time and keeps local results until the next
+benchmark or viewer restart.
 
 | Option | Meaning | Default |
 |---|---|---|
