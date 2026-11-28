@@ -3,230 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GalaxySim Live</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --background: #081624;
-      --panel: #102739;
-      --border: #2c4759;
-      --ink: #e9f4f8;
-      --muted: #a8c0ce;
-      --first: #8be5e0;
-      --second: #ffd094;
-      font: 16px/1.45 "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--background); color: var(--ink); }
-    main { width: min(100% - 2rem, 1050px); margin: 0 auto; padding: 2rem 0; }
-    header, .controls, .legend, .telemetry { display: flex; align-items: center; flex-wrap: wrap; }
-    header { justify-content: space-between; gap: .5rem 1rem; }
-    h1 { font: 400 clamp(2.4rem, 6vw, 4rem)/1.05 Georgia, serif; margin: 0; }
-    .phase { display: inline-flex; gap: .5rem; align-items: center; color: var(--muted); }
-    .phase::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
-    .phase[data-phase="running"] { color: var(--first); }
-    .subtitle { margin: .45rem 0 1.25rem; color: var(--muted); }
-    .controls { gap: .65rem; padding: .85rem; background: var(--panel); }
-    .controls label { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-    select, button { font: inherit; min-height: 2.6rem; padding: .4rem .75rem; border-radius: .25rem; }
-    select { max-width: 100%; border: 1px solid var(--border); background: var(--background); color: var(--ink); }
-    button { border: 1px solid var(--border); background: var(--background); color: var(--ink); }
-    button.start { background: var(--first); border-color: var(--first); color: #08222a; font-weight: 650; }
-    button:disabled, select:disabled { opacity: .5; }
-    :focus-visible { outline: 2px solid var(--second); outline-offset: 3px; }
-    figure { margin: 0; border: 1px solid var(--border); }
-    canvas { display: block; width: 100%; aspect-ratio: 1.9; }
-    figcaption { padding: .65rem .85rem; border-top: 1px solid var(--border); }
-    .legend { gap: .65rem 1.3rem; color: var(--muted); font-size: .875rem; }
-    .legend span { display: inline-flex; align-items: center; gap: .45rem; }
-    .legend span::before { content: ""; width: .55rem; height: .55rem; background: var(--first); border-radius: 50%; }
-    .legend span:nth-child(2)::before { background: var(--second); }
-    .legend .plane::before { display: none; }
-    .telemetry { gap: 1rem 2rem; margin: .85rem 0 0; }
-    .telemetry div { display: grid; gap: .1rem; }
-    dt { color: var(--muted); }
-    dd { margin: 0; font-size: 1.16rem; font-variant-numeric: tabular-nums; }
-    .error { color: #ffc1ba; }
-    @media (max-width: 560px) {
-      main { padding-top: 1.25rem; }
-      canvas { aspect-ratio: 1.15; }
-      .controls label { flex: 1 1 100%; }
-    }
-  </style>
+  <meta name="theme-color" content="#0c0d16">
+  <title>GalaxySim</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script src="/simulation-panel.js" defer></script>
+  <script src="/benchmark-panel.js" defer></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Galaxy collision</h1>
-      <span id="phase" class="phase" role="status">Connecting</span>
-    </header>
-    <p class="subtitle">Live GalaxySim solver. Each run starts with the same 6,000 bodies.</p>
-    <div class="controls" aria-label="Simulation controls">
-      <label for="workers">CPU workers
-        <select id="workers" disabled></select>
-      </label>
-      <button id="start" class="start" type="button" disabled>Start simulation</button>
-      <button id="stop" type="button" disabled>Stop</button>
+  <header class="site-header">
+    <div class="site-frame site-bar">
+      <a class="brand" href="#simulation">GalaxySim</a>
+      <nav class="views" aria-label="GalaxySim views">
+        <a id="simulation-nav" href="#simulation" aria-current="page">Simulation</a>
+        <a id="benchmark-nav" href="#benchmarks">Benchmarks</a>
+      </nav>
     </div>
-    <figure>
-      <canvas id="plot" role="img" aria-label="Live sample of particle positions in the X–Y plane"></canvas>
-      <figcaption class="legend">
-        <span>Galaxy 1</span><span>Galaxy 2</span><span class="plane">X–Y projection</span>
-      </figcaption>
-    </figure>
-    <dl class="telemetry">
-      <div><dt>Simulation step</dt><dd id="step">0 / 800</dd></div>
-      <div><dt>Simulated time</dt><dd id="sim-time">0.00</dd></div>
-      <div><dt>Elapsed wall time</dt><dd id="elapsed">0.00 s</dd></div>
-    </dl>
-    <p id="error" class="error" role="alert" hidden></p>
+  </header>
+  <main class="site-frame">
+    <section id="simulation-panel" aria-labelledby="simulation-title">
+      <header class="page-heading">
+        <h1 id="simulation-title">Galaxy collision</h1>
+      </header>
+      <div class="workbench">
+        <figure class="viewport">
+          <div class="viewport-bar">
+            <span id="phase" class="phase" role="status">Connecting</span>
+            <div class="camera" role="group" aria-label="Plot zoom controls">
+              <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+              <output id="zoom-level" aria-label="Zoom level">100%</output>
+              <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button id="reset-view" type="button" class="reset-view">Reset view</button>
+            </div>
+          </div>
+          <div class="plot-surface">
+            <canvas id="plot" tabindex="0" aria-label="Galaxy positions in the X–Y plane"
+                    aria-describedby="plot-help"></canvas>
+            <p id="plot-message" class="plot-message" hidden></p>
+          </div>
+          <figcaption class="legend">
+            <span class="legend-galaxy first">Galaxy 1</span>
+            <span class="legend-galaxy second">Galaxy 2</span>
+            <span>X–Y projection</span>
+            <span class="plot-count" id="plot-count" hidden></span>
+          </figcaption>
+        </figure>
+        <aside class="rail instrument" aria-label="Simulation settings and progress">
+          <section aria-label="Run controls">
+            <div class="settings">
+              <label class="field" for="bodies">Body count
+                <select id="bodies" disabled></select>
+              </label>
+              <label class="field" for="workers">CPU workers
+                <select id="workers" disabled></select>
+              </label>
+            </div>
+            <p id="run-hint" class="hint">The plot updates every five steps.</p>
+            <div class="actions">
+              <button id="start" class="primary" type="button" disabled>Start simulation</button>
+              <button id="stop" type="button" disabled>Stop</button>
+            </div>
+            <p id="run-blocked" class="hint" hidden>A local benchmark is using the CPU. <a href="#benchmarks">View benchmarks</a></p>
+            <p id="error" class="error" role="alert" hidden></p>
+          </section>
+          <section class="run-progress" aria-label="Run progress">
+            <div class="step-display">
+              <span>Simulation step</span>
+              <strong id="step">0 / 800</strong>
+            </div>
+            <progress id="step-progress" aria-label="Simulation steps completed" value="0" max="800"></progress>
+            <dl class="telemetry">
+              <div><dt>Simulated time</dt><dd id="sim-time">0.00</dd></div>
+              <div><dt>Elapsed time</dt><dd id="elapsed">0.00 s</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+      <p class="plot-help hint" id="plot-help">Drag the plot to pan, or focus it and use the arrow keys.</p>
+    </section>
+    <section id="benchmark-panel" aria-labelledby="benchmark-title" hidden>
+      <header class="page-heading benchmark-heading">
+        <h1 id="benchmark-title">Benchmarks</h1>
+        <fieldset class="source-toggle" id="benchmark-source">
+          <legend class="sr-only">Benchmark source</legend>
+          <label><input type="radio" name="benchmark-source" value="recorded" checked><span>Recorded results</span></label>
+          <label><input type="radio" name="benchmark-source" value="local"><span>Run on this computer</span></label>
+        </fieldset>
+      </header>
+      <div class="workbench benchmark-workbench">
+        <aside class="rail" aria-label="Benchmark settings">
+          <section class="instrument" id="recorded-panel" aria-label="Recorded filters">
+            <div class="settings">
+              <label class="field" for="recorded-bodies">Body count <select id="recorded-bodies" disabled></select></label>
+              <label class="field" for="recorded-kernel">Kernel <select id="recorded-kernel" disabled></select></label>
+            </div>
+            <p class="hint" id="recorded-note" role="status" hidden></p>
+          </section>
+          <section class="instrument" id="local-panel" aria-label="Local benchmark controls" hidden>
+            <div class="settings">
+              <label class="field" for="local-bodies">Body count <select id="local-bodies" disabled></select></label>
+            </div>
+            <p class="hint" id="local-note"></p>
+            <div class="actions">
+              <button class="primary" type="button" id="benchmark-start" disabled>Run benchmark</button>
+              <button type="button" id="benchmark-stop" disabled>Stop</button>
+            </div>
+            <div class="bench-progress">
+              <span class="phase" id="benchmark-phase" role="status">Connecting</span>
+              <progress id="benchmark-progress" aria-label="Completed worker counts" hidden></progress>
+              <p class="hint" id="local-result-note" hidden></p>
+            </div>
+            <p class="error" id="benchmark-error" role="alert" hidden></p>
+          </section>
+        </aside>
+        <section class="report" aria-label="Worker comparison">
+          <p class="report-summary" id="benchmark-summary" hidden></p>
+          <div class="bench-results" id="benchmark-results" role="region" aria-label="Benchmark timings" tabindex="0" hidden>
+            <table aria-label="Timings by CPU worker count">
+              <thead>
+                <tr>
+                  <th scope="col">Workers</th>
+                  <th scope="col">Time per step</th>
+                  <th scope="col">Speedup</th>
+                  <th scope="col">Efficiency</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-rows"></tbody>
+            </table>
+          </div>
+          <p class="report-empty" id="benchmark-empty">Loading recorded results…</p>
+          <p class="hint report-foot" id="benchmark-baseline" hidden></p>
+        </section>
+      </div>
+    </section>
   </main>
-  <script>
-    const canvas = document.getElementById('plot');
-    const context = canvas.getContext('2d');
-    const workers = document.getElementById('workers');
-    const start = document.getElementById('start');
-    const stop = document.getElementById('stop');
-    const error = document.getElementById('error');
-    const phase = document.getElementById('phase');
-    const step = document.getElementById('step');
-    const simulatedTime = document.getElementById('sim-time');
-    const elapsed = document.getElementById('elapsed');
-    const statusLabels = { ready: 'Ready', running: 'Computing live', stopped: 'Stopped',
-      finished: 'Run complete', error: 'Run failed' };
-    const styles = getComputedStyle(document.documentElement);
-    const colors = ['--first', '--second'].map(name => styles.getPropertyValue(name).trim());
-    let current = null;
-    let pending = false;
-    let revision = 0;
-
-    function draw() {
-      const { width, height } = canvas.getBoundingClientRect();
-      const pixelRatio = window.devicePixelRatio || 1;
-      const pixelWidth = Math.max(1, Math.round(width * pixelRatio));
-      const pixelHeight = Math.max(1, Math.round(height * pixelRatio));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
-      }
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      context.clearRect(0, 0, width, height);
-      const x0 = width / 2;
-      const y0 = height / 2;
-      const scale = Math.min(x0 / 8.5, y0 / 5.4);
-      context.strokeStyle = styles.getPropertyValue('--border').trim();
-      context.globalAlpha = .65;
-      context.beginPath();
-      for (let mark = -8; mark <= 8; mark += 2) {
-        context.moveTo(x0 + mark * scale, 0);
-        context.lineTo(x0 + mark * scale, height);
-      }
-      for (let mark = -4; mark <= 4; mark += 2) {
-        context.moveTo(0, y0 + mark * scale);
-        context.lineTo(width, y0 + mark * scale);
-      }
-      context.stroke();
-      context.globalAlpha = 1;
-
-      const points = current?.frame?.points;
-      if (!points) {
-        context.fillStyle = styles.getPropertyValue('--muted').trim();
-        context.font = '16px "Segoe UI", sans-serif';
-        context.textAlign = 'center';
-        context.fillText(current?.phase === 'running' ? 'Computing first frame…' : 'Start a run to see it here.',
-                         x0, y0 - 14);
-        return;
-      }
-      context.globalAlpha = .82;
-      for (let disk = 0; disk < 2; disk++) {
-        const count = points.length / 2;
-        context.fillStyle = colors[disk];
-        context.beginPath();
-        for (let i = disk * count; i < (disk + 1) * count; i++) {
-          const x = x0 + points[i][0] * scale;
-          const y = y0 - points[i][1] * scale;
-          context.moveTo(x + 1.3, y);
-          context.arc(x, y, 1.3, 0, 2 * Math.PI);
-        }
-        context.fill();
-      }
-      context.globalAlpha = 1;
-    }
-
-    function showError(message) {
-      error.textContent = message || '';
-      error.hidden = !message;
-    }
-
-    function render(state) {
-      const priorFrame = current?.frame?.step;
-      const priorPhase = current?.phase;
-      current = state;
-      if (!workers.options.length) {
-        for (const count of state.workerChoices) {
-          const option = new Option(count === 1 ? '1 worker (single core)' : count + ' workers (multicore)', count);
-          workers.add(option);
-        }
-      }
-      const label = statusLabels[state.phase];
-      if (phase.textContent !== label) phase.textContent = label;
-      phase.dataset.phase = state.phase;
-      const running = state.phase === 'running';
-      start.disabled = running || pending;
-      stop.disabled = !running || pending;
-      workers.disabled = running || pending;
-      step.textContent = (state.frame?.step ?? 0) + ' / ' + state.steps;
-      simulatedTime.textContent = (state.frame?.time ?? 0).toFixed(2);
-      elapsed.textContent = state.elapsed.toFixed(2) + ' s';
-      showError(state.error);
-      if (priorFrame !== state.frame?.step || priorPhase !== state.phase) draw();
-    }
-
-    async function read(url, options) {
-      const response = await fetch(url, options);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'The request failed.');
-      return result;
-    }
-
-    async function act(path, data) {
-      pending = true;
-      revision++;
-      start.disabled = stop.disabled = workers.disabled = true;
-      try {
-        const state = await read(path, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
-        });
-        pending = false;
-        render(state);
-      } catch (failure) {
-        pending = false;
-        if (current) render(current);
-        showError(failure.message);
-      }
-    }
-
-    async function poll() {
-      if (!pending) {
-        const atStart = revision;
-        try {
-          const state = await read('/state');
-          if (atStart === revision) render(state);
-        } catch {
-          if (atStart === revision) {
-            phase.textContent = 'Viewer disconnected';
-            start.disabled = stop.disabled = workers.disabled = true;
-            showError('Start the local viewer server, then reload this page.');
-          }
-        }
-      }
-      setTimeout(poll, current?.phase === 'running' ? 100 : 500);
-    }
-
-    start.addEventListener('click', () => act('/start', { workers: Number(workers.value) }));
-    stop.addEventListener('click', () => act('/stop', {}));
-    new ResizeObserver(draw).observe(canvas);
-    poll();
-  </script>
 </body>
 </html>
