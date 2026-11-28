@@ -133,3 +133,9 @@ python3 tools/run_benchmarks.py --out-dir bench/results/my-machine
 `--dry-run` prints the planned configurations without running them. Options, smaller pilot runs
 and the measurement method are in the [benchmark runner guide](../bench/README.md) and
 [BENCHMARKING.md](BENCHMARKING.md).
+
+The OpenMP scheduling study takes about 12 minutes at 25,000 bodies:
+
+```sh
+python3 tools/scheduling_study.py --out-dir bench/results/scheduling --n 25000 --threads 6,12
+```

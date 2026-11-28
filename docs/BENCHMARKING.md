@@ -116,6 +116,7 @@ interactions and body N-1 does none. `schedule(static)` gives the first thread f
 That is where static, dynamic and guided scheduling (and chunk sizes) genuinely differ, so the
 study runs on the `n3_*` kernels via `OMP_SCHEDULE`. A short uniform-versus-clustered run on
 `omp_basic` is kept as a **control** that shows no difference, with the explanation above.
+The final run on the 5600X is in [ryzen5600x-scheduling/](results/ryzen5600x-scheduling/).
 
 ## Compiler auto-vectorization
 
@@ -259,7 +260,11 @@ and 128 was fastest for `tiled`. GCC's `-fopt-info-vec-optimized` reported 32-by
 both SIMD force loops. The double-precision object code contained packed `vsqrtpd` and
 `vdivpd` instructions. The raw timings are in `bench/results/sprint4/kernels.csv`.
 
-### OpenMP scheduling at 3,072 bodies
+### OpenMP scheduling at 3,072 bodies (pilot)
+
+This early pilot is superseded by the
+[final scheduling study](results/ryzen5600x-scheduling/) on the 5600X. Its raw CSVs stayed in
+the git-ignored `bench/results/` folder and were never committed.
 
 Each pair-once kernel ran at four threads with static, dynamic and guided schedules at chunk
 sizes 1, 16 and 64. The fastest measured combination for each kernel was
@@ -274,7 +279,7 @@ Every `omp_basic` destination row evaluates the same number of sources regardles
 positions, so the distribution leaves the static assignment's interaction counts unchanged.
 The control measured 14.61 ms for the uniform cube and 16.64 ms for the Plummer cluster.
 The repeat ranges overlapped at 15.73–16.91 ms. This trial measures timing variability alongside
-the distribution comparison. The CSVs and plot are in `bench/results/sprint4/scheduling/`.
+the distribution comparison.
 
 ### Precision and memory layout
 

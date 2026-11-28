@@ -50,12 +50,15 @@ Every benchmark row records the configured tile size in its flags.
 ```sh
 cmake --preset native
 cmake --build --preset native
-python3 tools/scheduling_study.py --bench build/native/bench/galaxysim_bench \
-  --out-dir bench/results/scheduling-run --threads 4 --n 3072
+python3 tools/scheduling_study.py --out-dir bench/results/scheduling-run --n 25000 --threads 6,12
 ```
 
-The scheduling command saves the schedule timings, the uniform and Plummer control timings,
-and the plot. For the layout experiment, keep a separate output file.
+The scheduling command times every pair-once kernel with ten `OMP_SCHEDULE` values on uniform
+and Plummer bodies, plus an `omp_basic` control, using the campaign's OpenMP settings. It writes
+one CSV and, per size and thread count, a schedule plot and a distribution plot. `--kernels`,
+`--schedules` and `--distributions` narrow the grid; the committed run is in
+[ryzen5600x-scheduling/](../docs/results/ryzen5600x-scheduling/). For the layout experiment,
+keep a separate output file.
 
 ```sh
 mkdir -p bench/results

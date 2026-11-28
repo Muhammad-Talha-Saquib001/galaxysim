@@ -108,7 +108,7 @@ Merged in #5. The local timing comparison and
 |---|---|---|---|---|---|---|
 | `s4-force-tiled` | `tiled`: cache tiling + register blocking | Target | `s2-force-omp-basic` | Ibrahim | done | #5 |
 | `s4-force-simd` | `simd` and `tiled_simd` with `#pragma omp simd` | Target | `s4-force-tiled` | Ibrahim | done | #5 |
-| `s4-scheduling-study` | static / dynamic / guided on the triangular loop | Target | Sprint 3 | Ibrahim | done | #5 |
+| `s4-scheduling-study` | static / dynamic / guided on the triangular loop | Target | Sprint 3 | Ibrahim, Talha | done | #5, #15 |
 | `s4-float-experiment` | Float vs double speed and energy drift | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
 | `s4-layout-study` | Array-of-structs vs structure-of-arrays micro-benchmark | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
 
