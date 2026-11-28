@@ -144,13 +144,14 @@ Profiling on the final machine, which confirmed the
 |---|---|---|---|---|---|---|
 | `s6-animation` | Galaxy collision animation | Target | `s2-snapshot-viewer`, `s2-init-galaxy-collision` | Ibrahim | done | #5 |
 | `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim, Talha | done | #5, #14 |
-| `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
-| `s6-live-viewer-benchmarks` | Selectable simulation size and a browser view of recorded and local CPU timings | Target | `s6-animation`, `s5-benchmark-sweeps` | Ibrahim | in progress | |
+| `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim, Talha | done | #5, #17 |
+| `s6-live-viewer-benchmarks` | Selectable simulation size and a browser view of recorded and local CPU timings | Target | `s6-animation`, `s5-benchmark-sweeps` | Ibrahim | done | #16 |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
 The renderer, demo instructions, README and report draft merged in #5. The report uses the
 final campaign (#12), and #14 rewrote the README with a usage guide ([USAGE.md](USAGE.md)).
-Team review of the README and report, and the `v1.0.0` tag are pending.
+#16 added the live viewer sizes and the Benchmarks tab. #17 finalized the report with the
+time, speedup and efficiency figures. The `v1.0.0` tag is pending.
 
 ## Critical path and parallel work
 
