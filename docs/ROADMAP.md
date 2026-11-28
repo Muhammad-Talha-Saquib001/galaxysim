@@ -145,6 +145,7 @@ Profiling on the final machine, which confirmed the
 | `s6-animation` | Galaxy collision animation | Target | `s2-snapshot-viewer`, `s2-init-galaxy-collision` | Ibrahim | done | #5 |
 | `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim, Talha | done | #5, #14 |
 | `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim | in progress | #5 (partial) |
+| `s6-live-viewer-benchmarks` | Selectable simulation size and a browser view of recorded and local CPU timings | Target | `s6-animation`, `s5-benchmark-sweeps` | Ibrahim | in progress | |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
 The renderer, demo instructions, README and report draft merged in #5. The report uses the
