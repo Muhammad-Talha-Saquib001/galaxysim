@@ -51,7 +51,35 @@ The private-buffer kernels beat atomics by a wide margin. `n3_atomic` was 2.8× 
 `seq_n3` on one thread and slower on two threads than on one, because workers update the same
 acceleration entries and contend for their cache lines. Tiling gained 4% over `omp_basic` and
 0–3% on top of SIMD.
-[Tiling and scheduling studies](BENCHMARKING.md#sprint-4-local-trials) · [Profiling](PROFILING.md)
+[Tiling trials](BENCHMARKING.md#sprint-4-local-trials) · [Profiling](PROFILING.md)
+
+## Scheduling
+
+The pair-once loop is triangular: row i has n − i − 1 pairs. Plain `static` scheduling gives
+the first thread the first n/p rows, which hold 1 − (1 − 1/p)² of all pairs: 1.92× its share
+at 12 threads. The four pair-once kernels read `OMP_SCHEDULE`, so we timed ten schedules at
+25,000 bodies on 6 and 12 threads, on uniform and Plummer bodies.
+
+| Kernel, 12 threads | `static` | `static,1` | `dynamic,16` | `guided,16` |
+|---|---:|---:|---:|---:|
+| `n3_atomic` | 582.1 | 477.7 | 465.9 | 589.8 |
+| `n3_buffers` | 151.3 | 113.6 | 109.0 | 154.6 |
+| `n3_reduction` | 146.1 | 120.7 | 114.7 | 162.0 |
+| `n3_simd` | 90.7 | 71.7 | 69.1 | 100.6 |
+
+*Median ms per step, Plummer, 25,000 bodies.*
+
+Plain `static` was 1.25–1.39× slower than the best schedule at 12 threads and 1.34–1.68× at
+6. This is less than the row count predicts, probably because the heavy threads speed up once
+the light ones finish and free cores, cache and boost clock. `guided` was as slow, because its
+large first chunks also go to the longest rows. Cyclic `static,1` and `dynamic` balance the
+loop. `dynamic,16` was 2–8% faster than the campaign's `static,1` at 12 threads, but only
+1–2% at 100,000 bodies, so the campaign's results stand.
+
+Uniform and Plummer bodies timed the same within repeat noise. In direct summation every pair
+costs the same wherever the bodies are; clustering would matter only for a tree code such as
+Barnes–Hut.
+[Scheduling results](results/ryzen5600x-scheduling/)
 
 ## Scaling and scope
 
