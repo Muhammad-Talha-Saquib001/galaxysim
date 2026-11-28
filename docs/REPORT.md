@@ -2,7 +2,7 @@
 
 Muhammad Talha Saquib, Muhammad Ibrahim Kazmi, and Muhammad Burhan Farooq
 
-Parallel and Distributed Computing course project · Draft for team review
+Parallel and Distributed Computing course project · Final report
 
 ## Problem and design
 
@@ -11,7 +11,10 @@ galaxy disks. Direct summation costs O(N²) per step and O(N) body storage. The 
 kick–drift–kick leapfrog and stores each field in a separate aligned array so the force loops
 can read contiguous positions and masses. The CLI selects the force kernel and writes binary
 snapshots or diagnostic CSVs. The Python renderer projects saved positions onto a fixed
-plane. [Architecture](ARCHITECTURE.md) · [Demo commands](USAGE.md#galaxy-collision-animation)
+plane. A local browser viewer runs the collision live at 6,000 to 100,000 bodies with
+`n3_simd`, and shows the recorded timings next to a short thread sweep on the local machine.
+[Architecture](ARCHITECTURE.md) · [Demo commands](USAGE.md#galaxy-collision-animation) ·
+[Live viewer](USAGE.md#live-viewer)
 
 ## Force kernels
 
@@ -83,12 +86,26 @@ Barnes–Hut.
 
 ## Scaling and scope
 
+![Time per step by thread count and by size](results/ryzen5600x-final/time.png)
+
+Kernel times grow fourfold when N doubles, as direct summation predicts: `simd` at 12 threads
+took 0.093, 0.374, 1.501 and 6.016 s per step at 25k, 50k, 100k and 200k bodies. At 100,000
+bodies `n3_simd` was the fastest kernel at every thread count. `n3_atomic` needed six threads
+just to match the best sequential time (8.35 s against 8.46 s).
+
 ![Speedup by thread count and by size](results/ryzen5600x-final/speedup.png)
 
 At 100,000 bodies, `simd` reached 4.52× on the six physical cores and 5.64× on twelve logical
-CPUs; the second hardware thread per core added 25%. Kernel times grow fourfold when N doubles,
-as direct summation predicts: `simd` at 12 threads took 0.093, 0.374, 1.501 and 6.016 s per
-step at 25k, 50k, 100k and 200k bodies.
+CPUs; the second hardware thread per core added 25%.
+
+![Parallel efficiency by thread count and by size](results/ryzen5600x-final/efficiency.png)
+
+Efficiency is speedup divided by the thread count, against the same `seq_simd` baseline. At
+100,000 bodies `simd` kept 88% on 4 threads and 75% on the six physical cores, then fell to 47%
+on twelve logical CPUs, because two hardware threads share one core's floating-point units.
+`omp_basic` and `tiled` stayed near 30% at 12 threads because they start from slower
+one-thread code (56% and 62% on one thread). `simd` and `tiled_simd` held 47–49% at 12 threads
+at every size, while the pair-once kernels fell to 20–26% at 200,000 bodies.
 
 At 200,000 bodies the pair-once kernels behave differently. `n3_buffers`, `n3_reduction` and
 `n3_simd` ran 1.5–1.75× slower on 12 threads than on 6, and `tiled_simd` became the fastest
@@ -120,5 +137,5 @@ each contain 201 frames, including the initial and final states.
 The all-pairs method places a quadratic limit on usable body counts. The softened disk
 model uses two massive central bodies and omits gas dynamics and dark matter halos.
 The collision video shows one seeded trajectory and one plane. The CPU results describe
-one Ryzen 5 5600X system under WSL2. The hosted release and course submission remain pending
-team review. [Validation bounds](VALIDATION.md) · [Roadmap](ROADMAP.md)
+one Ryzen 5 5600X system under WSL2. The submitted version is tagged `v1.0.0`.
+[Validation bounds](VALIDATION.md) · [Roadmap](ROADMAP.md)
