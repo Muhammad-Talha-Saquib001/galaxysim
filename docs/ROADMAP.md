@@ -38,7 +38,8 @@ they do not depend on the galaxy collision), then `s4-force-tiled`. Must items a
   animation, passing CI.
 - **Stretch:** float versus double experiment, array-of-structs versus structure-of-arrays
   micro-benchmark, roofline-style analysis.
-- **Out of scope:** Barnes-Hut, MPI, GPU, graphical interface (see Future work).
+- **Out of scope:** Barnes-Hut, MPI, GPU, graphical interface (see Future work). The local
+  browser viewer is a demo tool, not a full interface.
 
 ## Status board
 
@@ -111,10 +112,13 @@ Merged in #5. The local timing comparison and
 | `s4-scheduling-study` | static / dynamic / guided on the triangular loop | Target | Sprint 3 | Ibrahim, Talha | done | #5, #15 |
 | `s4-float-experiment` | Float vs double speed and energy drift | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
 | `s4-layout-study` | Array-of-structs vs structure-of-arrays micro-benchmark | Stretch | `s2-bench-harness` | Ibrahim | done | #5 |
+| `s4-roofline` | Roofline-style analysis (GFLOP/s against machine peak) | Stretch | `s5-benchmark-sweeps` | | cut | |
 
 Merged in #5. Force comparisons also pass for the
 128- and 512-body tile builds. Vectorization and the local benchmark studies are recorded in
-[BENCHMARKING.md](BENCHMARKING.md#sprint-4-local-trials).
+[BENCHMARKING.md](BENCHMARKING.md#sprint-4-local-trials). The roofline analysis was cut to
+leave time for the report and viva; the campaign CSV keeps the `gflops` column, so it can be
+added later.
 
 ### Sprint 5: evaluation (week 16)
 
@@ -181,5 +185,5 @@ expected effect, measured effect) instead of leaving everything for week 16.
   with the kernels unchanged.
 - **GPU:** an OpenMP offload kernel behind the same interface.
 - **Float and mixed precision:** through the `real` typedef and the existing validation tests.
-- **Live viewer and Python bindings:** built on the library and the snapshot format.
+- **Python bindings:** built on the library and the snapshot format.
 - **Adaptive time steps:** a separate project, because they change how the parallelism works.

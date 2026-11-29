@@ -50,8 +50,9 @@ is worth:
   evaluate each pair once. That keeps "interactions per second" comparable as work done.
 - **20 floating-point operations per interaction** is a stated convention (a common choice for
   softened gravity, counting the square root and division as one each), not a measurement.
-  GFLOP/s is compared against a rough peak for the machine, computed and explained in the
-  report.
+  GFLOP/s is recorded in the results CSV for reference only. It is not compared against a
+  machine peak, because the roofline analysis was cut
+  ([roadmap](ROADMAP.md#sprint-4-optimizations-week-15)).
 
 ## Method
 
