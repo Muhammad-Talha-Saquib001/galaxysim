@@ -93,18 +93,48 @@ It needs snapshots at those steps, for example from the collision run above with
 
 ## Live viewer
 
-Watch a galaxy collision as it is computed, in the browser:
+Start the viewer from the repository folder (or by its full path from anywhere):
 
 ```sh
-python3 tools/live_view.py
+./galaxysim
 ```
 
-Open <http://127.0.0.1:8765/>, choose 6,000, 12,000, 25,000, 50,000 or 100,000 bodies
+It prints the address, whether live runs are available and how many saved runs it found.
+Open <http://127.0.0.1:8765/> and pick **Live run** or **Saved runs** at the top of the
+settings panel. To finish, select **Shut down** in the page header (or press Ctrl+C in the
+terminal); either way any run in progress stops and the terminal returns to the prompt. `./galaxysim --help` lists the options below. (`python3 tools/live_view.py` does
+the same.)
+
+For a live run, choose 6,000, 12,000, 25,000, 50,000 or 100,000 bodies
 and a CPU worker count, then press **Start simulation**. The `n3_simd` kernel computes
-every body. The plot shows one in five bodies and updates every five steps. Larger
-collisions take longer to update. **Stop** ends the run. Ctrl+C closes the viewer.
-The plot opens with a preview of the initial conditions. Use the zoom buttons to
-zoom, drag or use the arrow keys to pan, and select **Reset view** to recenter.
+every body. The plot shows one in five bodies and moves smoothly between the snapshots
+saved every five steps. Larger collisions take longer to update. **Stop** ends the run.
+The plot opens with a preview of the initial conditions.
+
+- **Measured speed**: time per step, steps per second, pair interactions per second and time
+  remaining, worked out from when each snapshot file is finished, with a sparkline of the
+  run. It only observes the simulator; compare one worker with several to see the speedup.
+- **View**: **Centre** (C, on by default) keeps the collision in the middle of the view,
+  including while zooming; dragging or the arrow keys pan and turn it off, and **Reset view**
+  (R) turns it back on. Scroll or use the buttons to zoom. **3D** (O, or Shift-drag) rotates the view to show the
+  tilted disk. **Trails** (T) leaves faint motion trails, **Stars** hides the background, and
+  **Colour → Speed** colours bodies from slow (blue) to fast (orange). **Full screen** (F)
+  fills the screen; Space starts or stops.
+- **Replay**: after a run finishes or stops, the timeline replays or scrubs through its
+  snapshots at 0.5× to 16×, without running the simulation again. A new run replaces them.
+  **Even frames** plays every saved frame at a steady rate; **As computed** plays them at the
+  pace they were written during the run, so a slower run also replays more slowly.
+- **Saved runs**: **Save this run** keeps a finished or stopped run in `bench/recordings/`
+  (git-ignored): the drawn sample of bodies for every saved step, plus its measured speed,
+  CPU and date. About 3 MB at 6,000 bodies, 13 MB at 25,000 and 52 MB at 100,000. Choose
+  **Saved runs** to replay one; nothing is computed. Copy the folder to another computer to
+  present there: the viewer starts without a simulator build, opens on the saved runs and
+  only disables live runs. `--recordings DIR` uses another folder.
+- **Compare**: in **Saved runs**, choose a second run under **Compare with** to show both side
+  by side, each centred in its half. **Replay** plays both as computed on one clock, so a run
+  on six workers finishes while the same run on one worker is still going; each half shows
+  its clock and then how long it took. Record the same body count with 1 and with 6 workers
+  to show the speedup without computing anything.
 
 The **Benchmarks** tab opens the recorded Ryzen 5 5600X campaign with filters by body
 count and kernel. Choose **Run on this computer** to time `n3_simd` at the selected
@@ -116,7 +146,8 @@ benchmark or viewer restart.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--bin PATH` | Simulator to run | `build/native/galaxysim_cli` |
+| `--bin PATH` | Simulator for live runs; without it only saved runs play | `build/native/galaxysim_cli` |
+| `--recordings DIR` | Folder for saved runs | `bench/recordings` |
 | `--port N` | Local port | 8765 |
 | `--multi-workers N` | Thread count for the multi-worker run | min(6, available CPUs) |
 

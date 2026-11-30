@@ -17,6 +17,7 @@
         <a id="simulation-nav" href="#simulation" aria-current="page">Simulation</a>
         <a id="benchmark-nav" href="#benchmarks">Benchmarks</a>
       </nav>
+      <button id="shutdown" type="button" class="shutdown" title="Stop any run and close the viewer">Shut down</button>
     </div>
   </header>
   <main class="site-frame">
@@ -28,27 +29,76 @@
         <figure class="viewport">
           <div class="viewport-bar">
             <span id="phase" class="phase" role="status">Connecting</span>
+            <div class="display-options" role="group" aria-label="Display options">
+              <button id="toggle-stars" type="button" class="toggle" aria-pressed="true" title="Background stars">Stars</button>
+              <button id="toggle-trails" type="button" class="toggle" aria-pressed="true" title="Motion trails (T)">Trails</button>
+              <button id="toggle-centre" type="button" class="toggle" aria-pressed="true" title="Keep the collision in the middle of the view (C)">Centre</button>
+              <button id="toggle-orbit" type="button" class="toggle" aria-pressed="false" title="Drag to rotate in 3D (O, or hold Shift)">3D</button>
+              <label class="inline-field" for="colour-mode">Colour
+                <select id="colour-mode">
+                  <option value="galaxy">Galaxy</option>
+                  <option value="speed">Speed</option>
+                </select>
+              </label>
+            </div>
             <div class="camera" role="group" aria-label="Plot zoom controls">
               <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
               <output id="zoom-level" aria-label="Zoom level">100%</output>
               <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
               <button id="reset-view" type="button" class="reset-view">Reset view</button>
+              <button id="present" type="button" class="reset-view" title="Full screen (F)">Full screen</button>
             </div>
           </div>
           <div class="plot-surface">
-            <canvas id="plot" tabindex="0" aria-label="Galaxy positions in the X–Y plane"
+            <canvas id="plot" tabindex="0" aria-label="Galaxy positions, projected onto the screen"
                     aria-describedby="plot-help"></canvas>
+            <div class="hud" aria-hidden="true">
+              <span id="hud-step">Step 0</span>
+              <span id="hud-rate"></span>
+            </div>
             <p id="plot-message" class="plot-message" hidden></p>
+          </div>
+          <div class="timeline" id="timeline" hidden>
+            <button id="play" type="button" class="play">Replay</button>
+            <input id="scrub" type="range" min="0" max="800" step="5" value="0" aria-label="Replay step">
+            <output id="timeline-step" for="scrub">0 / 800</output>
+            <select id="replay-pace" aria-label="Replay pace" title="Even frames, or the pace the run was computed at">
+              <option value="even">Even frames</option>
+              <option value="computed">As computed</option>
+            </select>
+            <select id="play-speed" aria-label="Replay speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+              <option value="16">16×</option>
+            </select>
           </div>
           <figcaption class="legend">
             <span class="legend-galaxy first">Galaxy 1</span>
             <span class="legend-galaxy second">Galaxy 2</span>
-            <span>X–Y projection</span>
+            <span id="projection-label">X–Y projection</span>
+            <span class="speed-scale" id="speed-scale" hidden>Slow <span class="speed-ramp" aria-hidden="true"></span> Fast</span>
             <span class="plot-count" id="plot-count" hidden></span>
           </figcaption>
         </figure>
         <aside class="rail instrument" aria-label="Simulation settings and progress">
-          <section aria-label="Run controls">
+          <fieldset class="panel-tabs" id="sim-source">
+            <legend class="sr-only">What to show</legend>
+            <label><input type="radio" name="sim-source" value="live" checked><span>Live run</span></label>
+            <label><input type="radio" name="sim-source" value="saved"><span>Saved runs</span></label>
+          </fieldset>
+          <section id="saved-controls" aria-label="Saved runs" hidden>
+            <label class="field" for="saved-run">Saved run
+              <select id="saved-run" disabled></select>
+            </label>
+            <label class="field compare-field" for="compare-run">Compare with
+              <select id="compare-run" disabled><option value="">Nothing</option></select>
+            </label>
+            <p id="saved-hint" class="hint">Loading saved runs…</p>
+          </section>
+          <section id="live-controls" aria-label="Run controls">
             <div class="settings">
               <label class="field" for="bodies">Body count
                 <select id="bodies" disabled></select>
@@ -62,6 +112,8 @@
               <button id="start" class="primary" type="button" disabled>Start simulation</button>
               <button id="stop" type="button" disabled>Stop</button>
             </div>
+            <button id="save-run" type="button" class="save-run" hidden>Save this run</button>
+            <p id="save-hint" class="hint" role="status" hidden></p>
             <p id="run-blocked" class="hint" hidden>A local benchmark is using the CPU. <a href="#benchmarks">View benchmarks</a></p>
             <p id="error" class="error" role="alert" hidden></p>
           </section>
@@ -75,10 +127,21 @@
               <div><dt>Simulated time</dt><dd id="sim-time">0.00</dd></div>
               <div><dt>Elapsed time</dt><dd id="elapsed">0.00 s</dd></div>
             </dl>
+            <div class="speed-panel" aria-label="Measured speed">
+              <dl class="telemetry rate">
+                <div class="headline"><dt>Time per step</dt><dd id="rate-ms">—</dd></div>
+                <div><dt>Steps per second</dt><dd id="rate-steps">—</dd></div>
+                <div><dt>Pair interactions per second</dt><dd id="rate-interactions">—</dd></div>
+                <div><dt>Time remaining</dt><dd id="rate-remaining">—</dd></div>
+              </dl>
+              <svg id="rate-spark" class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" role="img"
+                   aria-label="Time per step during the run"></svg>
+              <p class="hint" id="rate-note">Measured from when each snapshot is written. It only observes the run.</p>
+            </div>
           </section>
         </aside>
       </div>
-      <p class="plot-help hint" id="plot-help">Drag the plot to pan, or focus it and use the arrow keys.</p>
+      <p class="plot-help hint" id="plot-help">Drag to pan, scroll to zoom, Shift-drag (or 3D) to rotate. Keys: Space start or stop, C centre, R reset view, F full screen, T trails, O 3D.</p>
     </section>
     <section id="benchmark-panel" aria-labelledby="benchmark-title" hidden>
       <header class="page-heading benchmark-heading">

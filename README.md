@@ -73,7 +73,7 @@ the `native` preset (`-march=native`).
 |---|---|---|
 | Run a simulation with diagnostics and snapshots | `galaxysim_cli --energy-out=… --out=…` | [Simulation](docs/USAGE.md#running-a-simulation) |
 | Animate a galaxy collision | `tools/animate.py <snapshots> --out=collision.mp4` | [Animation](docs/USAGE.md#galaxy-collision-animation) |
-| Watch a run live in the browser | `tools/live_view.py` | [Live viewer](docs/USAGE.md#live-viewer) |
+| Watch a run live or replay a saved one in the browser | `./galaxysim` | [Live viewer](docs/USAGE.md#live-viewer) |
 | Benchmark the kernels | `tools/run_benchmarks.py --out-dir=…` | [Benchmarks](docs/USAGE.md#benchmarks-and-figures) |
 | Regenerate the figures | `tools/make_plots.py --results=…` | [Figures](docs/USAGE.md#benchmarks-and-figures) |
 

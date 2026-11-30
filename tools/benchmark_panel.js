@@ -171,6 +171,7 @@
   }
 
   async function poll() {
+    if (document.body.dataset.closed) return;
     if (panel.hidden || localPanel.hidden || pending || polling) return;
     polling = true;
     const observed = revision;

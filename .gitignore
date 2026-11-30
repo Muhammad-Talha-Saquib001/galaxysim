@@ -63,6 +63,8 @@ CMakeUserPresets.json
 
 # Benchmark results
 bench/results/
+# Saved live-viewer runs (copy them between machines by hand)
+bench/recordings/
 
 # Python
 __pycache__/
