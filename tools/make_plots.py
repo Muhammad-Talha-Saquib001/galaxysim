@@ -154,6 +154,42 @@ def draw_ladder(path, timings, baselines, n, threads, status, colors):
     plt.close(fig)
 
 
+def draw_summary(path, timings, baselines, n, kernels, colors):
+    """Report figure: time, speedup and efficiency against threads for a few kernels at size n."""
+    panels = (
+        ("time", "A   Execution time", "Seconds per step", baselines[n]),
+        ("speedup", "B   Speedup", "Speedup (×)", 1.0),
+        ("efficiency", "C   Baseline-relative efficiency", "Efficiency", 1.0),
+    )
+    best = min((k for k in SEQUENTIAL if (n, k, 1) in timings), key=lambda k: timings[n, k, 1])
+    fig, axes = plt.subplots(3, 1, figsize=(7.5, 8.6), sharex=True, layout="constrained")
+    fig.suptitle(f"Strong scaling at {n:,} bodies")
+    shown = set()
+    for axis, (metric, title, ylabel, reference) in zip(axes, panels):
+        for kernel in kernels:
+            points = sorted((p, t) for (size, name, p), t in timings.items()
+                            if size == n and name == kernel)
+            if not points:
+                raise ValueError(f"no timings for {kernel} at N={n}")
+            shown.update(p for p, _ in points)
+            values = [calculate(t, baselines[n], p, metric) for p, t in points]
+            if metric == "time":
+                values = [value / 1000.0 for value in values]
+            axis.plot([p for p, _ in points], values, "o-", color=colors[kernel], label=kernel)
+        axis.axhline(reference, color="0.3", linestyle="--", label=f"{best} reference")
+        axis.set_title(title, loc="left", fontweight="bold")
+        axis.set_ylabel(ylabel)
+        axis.set_ylim(bottom=0)
+        axis.grid(axis="y", alpha=0.2)
+    axes[2].yaxis.set_major_formatter(PercentFormatter(xmax=1))
+    axes[2].set_xlabel("OpenMP threads")
+    axes[2].set_xticks(sorted(shown))
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncols=len(labels), frameon=False)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
 def draw_energy(path, series, manifest, status):
     fig, ax = plt.subplots(figsize=(8.3, 4.4), layout="constrained")
     energy = manifest["energy"]
@@ -213,7 +249,9 @@ def generate(args):
     draw_ladder(args.out / "optimization-ladder.png", timings, baselines, ladder_n, threads, status,
                 colors)
     draw_energy(args.out / "energy-drift.png", energy, manifest, status)
-    print(f"Five figures written to {args.out} (thread scaling at N={n:,}, "
+    draw_summary(args.out / "scaling-summary.png", timings, baselines, n, args.summary_kernels,
+                 colors)
+    print(f"Six figures written to {args.out} (thread scaling at N={n:,}, "
           f"ladder at N={ladder_n:,}, {threads} threads)")
 
 
@@ -225,6 +263,10 @@ def main():
     parser.add_argument("--ladder-size", type=int, help="Measured size used for the optimization ladder")
     parser.add_argument("--threads", type=int,
                         help="Measured thread count used for the size-scaling and ladder panels")
+    parser.add_argument("--summary-kernels", nargs="+", choices=PARALLEL,
+                        default=["omp_basic", "simd", "n3_simd"],
+                        help="Parallel kernels in the three-panel report figure, drawn at the "
+                             "thread-scaling size (default: omp_basic simd n3_simd)")
     args = parser.parse_args()
     try:
         generate(args)

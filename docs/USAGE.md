@@ -129,8 +129,21 @@ python3 tools/make_plots.py --results docs/results/ryzen5600x-final \
   --out build/demo/figures --ladder-size 100000
 ```
 
-This writes the time, speedup and efficiency plots, the optimization ladder and the energy
-drift plot. Without `--ladder-size`, the ladder uses the largest measured size.
+This writes the time, speedup and efficiency plots, the optimization ladder, the energy
+drift plot and the report's three-panel scaling figure (`scaling-summary.png`; choose its
+kernels with `--summary-kernels`). Without `--ladder-size`, the ladder uses the largest
+measured size.
+
+To check that the parallel kernels reproduce the sequential result at 100,000 bodies, build
+the `release` preset and run:
+
+```sh
+python3 tools/check_agreement.py --out-dir bench/results/agreement
+```
+
+It runs `seq` on one thread, `n3_simd` on six and every parallel kernel on twelve, compares
+the snapshots after one step and exits with status 1 if any error exceeds `--tol` (default
+1e-10). It takes a few minutes. [Committed result](results/ryzen5600x-agreement/)
 
 To measure your own machine, run the campaign with a native build. The full campaign takes
 about 3.5 hours on a 6-core CPU, saves after every configuration and resumes where it stopped:

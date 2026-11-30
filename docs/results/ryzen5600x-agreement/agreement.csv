@@ -1,0 +1,10 @@
+kernel,threads,position_error,velocity_error,masses_equal,passed
+n3_simd,6,1.006e-17,2.816e-16,1,1
+omp_basic,12,0.000e+00,0.000e+00,1,1
+n3_atomic,12,1.006e-17,2.816e-16,1,1
+n3_buffers,12,1.006e-17,2.816e-16,1,1
+n3_reduction,12,1.006e-17,2.816e-16,1,1
+tiled,12,0.000e+00,0.000e+00,1,1
+simd,12,1.006e-17,2.816e-16,1,1
+tiled_simd,12,1.006e-17,2.816e-16,1,1
+n3_simd,12,1.006e-17,2.816e-16,1,1

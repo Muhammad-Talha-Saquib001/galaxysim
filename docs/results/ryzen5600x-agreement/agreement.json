@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "ic": "plummer",
+    "n": 100000,
+    "steps": 1,
+    "seed": 42,
+    "dt": "0.005",
+    "eps": "0.02",
+    "tolerance": 1e-10,
+    "reference": {
+      "kernel": "seq",
+      "threads": 1
+    },
+    "openmp": {
+      "OMP_PROC_BIND": "spread",
+      "OMP_PLACES": "cores",
+      "OMP_SCHEDULE": "static,1",
+      "OMP_STACKSIZE": "16M"
+    }
+  },
+  "git": {
+    "commit": "80724fed391d28ee9a409d9094f848ff547c4799",
+    "dirty": true
+  },
+  "cli_sha256": "de62be2d5331688d9bfa6577d58e7f5f83fa39d013dfc99ad0112dc8e0997365",
+  "machine": {
+    "host": "DESKTOP-GIV631V",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "distribution": "Arch Linux",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "cpu_topology": {
+      "Architecture": "x86_64",
+      "Model name": "AMD Ryzen 5 5600X 6-Core Processor",
+      "Thread(s) per core": "2",
+      "Core(s) per socket": "6",
+      "Socket(s)": "1",
+      "Hypervisor vendor": "Microsoft",
+      "Virtualization type": "full",
+      "L1d cache": "192 KiB (6 instances)",
+      "L1i cache": "192 KiB (6 instances)",
+      "L2 cache": "3 MiB (6 instances)",
+      "L3 cache": "32 MiB (1 instance)"
+    },
+    "guest_ram_bytes": 8286650368,
+    "main_stack_limit_bytes": 8388608
+  }
+}
