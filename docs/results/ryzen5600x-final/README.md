@@ -32,7 +32,8 @@ where a step lasts about 0.1 s; at 200,000 bodies every spread is below 3%.
   [PROFILING.md](../../PROFILING.md)
 - Figures: [speedup](speedup.png), [time per step](time.png), [efficiency](efficiency.png),
   [optimization ladder at 100k](optimization-ladder-100k.png) (the report figure),
-  [optimization ladder at 200k](optimization-ladder-200k.png), [energy drift](energy-drift.png)
+  [optimization ladder at 200k](optimization-ladder-200k.png), [energy drift](energy-drift.png),
+  [three-panel scaling summary at 100k](scaling-summary.png) (the report's scaling figure)
 
 Regenerate the figures from this folder (needs NumPy and Matplotlib):
 

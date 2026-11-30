@@ -322,6 +322,7 @@ slower than `omp_basic`.
 | `s6-animation` (Target) | `tools/animate.py`: galaxy collision video (10k–20k bodies, hundreds of steps) | MP4/GIF produced from snapshots in one command |
 | `s6-readme` | Final README: what, results (ladder chart), how to build, run and reproduce | Reviewed by the team |
 | `s6-report` | Report: problem, design, each optimization (idea, expected, measured), scaling analysis, validation, limitations | Submitted format agreed with the course |
+| `s6-report-checks` (Target) | `tools/check_agreement.py` compares final snapshots of every parallel kernel with `seq` at 100,000 bodies; `tools/make_plots.py` adds the three-panel scaling figure | Both regenerate their committed results in one command |
 | tag `v1.0.0` | Tag the submitted commit on `main` as `v1.0.0` | CI green on `main` |
 
 ### Implementation and verification

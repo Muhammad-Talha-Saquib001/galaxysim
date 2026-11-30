@@ -55,6 +55,11 @@ relative error per body would explode.
 | double | 1e-10 | Reordering ~1000 additions changes results by roughly 1e-13; leaves a wide margin |
 | float | 1e-4 | float has ~7 significant digits |
 
+`tools/check_agreement.py` repeats the comparison at the project's required size: it runs
+every parallel kernel at 100,000 bodies and compares the positions and velocities after one
+step with `seq` ([result](results/ryzen5600x-agreement/)). It is run by hand, not in CI,
+because it takes a few minutes.
+
 Each kernel runs several times in the test. A **race condition** (two threads updating the same
 value without synchronization) usually shows up as results that change from run to run or
 exceed the tolerance at 2 or 4 threads.
@@ -99,6 +104,7 @@ double, then float.
 | `omp_basic` | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 0 in both builds at 1, 2 and 4 threads | Static scheduling changes the worker assignment while preserving the order of each body's sum. |
 | Sprint 3 pair-once kernels | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 5.38e-15, 3.14e-6 | Local runs on 2026-11-20 at 1, 2 and 4 threads exercised 1,000 Plummer bodies and a 19-body case with unequal masses and one zero-mass body. The buffer workspace was also reused with a smaller active team. |
 | Sprint 4 tiled and SIMD kernels | Maximum normalized acceleration error against `seq` | 1e-10, 1e-4 | 3.97e-15, 2.96e-6 | Native runs on 2026-11-20 at 1, 2 and 4 threads included partial destination blocks and source tiles. OpenMP SIMD reductions change the order of each sum. |
+| All parallel kernels at 100,000 bodies | Maximum normalized position and velocity difference from `seq` after one step | 1e-10 | Positions 1.01e-17, velocities 2.82e-16; 0 for `omp_basic` and `tiled` | Release double build, GCC 16.2.1 on Arch WSL2, 2026-11-30, at 6 and 12 threads, run by `tools/check_agreement.py`. [Result](results/ryzen5600x-agreement/) |
 | Two-body orbit | Maximum separation error and final position error | 5e-5 and 1e-4 | Separation 1.96e-5 and 2.20e-5. Final position 4.07e-5 and 4.64e-5. | The test integrates one period in 1,000 steps. Both bounds allow for discretization and roundoff. |
 | Plummer stability | Maximum relative energy drift | 5e-5 | 4.90e-6, 4.89e-6 | Allows roughly ten times the measured drift for 1,000 bodies, 240 steps, dt = 0.005 and eps = 0.02. |
 | Plummer stability | Maximum absolute virial ratio error from 0.5 | 0.02 | 0.00294 in both builds | Allows small oscillations in the finite cluster. |
