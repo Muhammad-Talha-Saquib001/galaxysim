@@ -188,7 +188,11 @@ canvas:focus-visible { outline-offset: -3px; }
 .telemetry.rate { margin-top: 0; }
 .telemetry.rate .headline { grid-column: 1 / -1; }
 .telemetry.rate .headline dd { font-size: 1.7rem; font-weight: 600; color: var(--first); line-height: 1.2; }
-.spark { display: block; width: 100%; height: 2.75rem; margin-top: .7rem; border-radius: .3rem; background: #11111c; }
+.spark { display: block; width: 100%; height: 2.75rem; margin-top: .3rem; border-radius: .3rem; background: #11111c; }
+.spark-box { margin: .7rem 0 0; }
+.spark-caption, .spark-axis { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .75rem; color: var(--muted, #9a9cb8); }
+.spark-axis { margin-top: .2rem; font-size: .7rem; }
+.spark-avg { stroke: var(--muted, #9a9cb8); stroke-width: 1; stroke-dasharray: 4 3; opacity: .6; vector-effect: non-scaling-stroke; }
 .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .speed-panel .hint { margin-top: .5rem; }
 .viewport:fullscreen { display: flex; flex-direction: column; border-radius: 0; border: 0; }

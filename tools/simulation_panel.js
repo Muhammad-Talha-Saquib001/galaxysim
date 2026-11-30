@@ -63,6 +63,8 @@ async function read(url, options) {
   const rateInteractions = find('rate-interactions');
   const rateRemaining = find('rate-remaining');
   const spark = find('rate-spark');
+  const sparkRange = find('spark-range');
+  const sparkEnd = find('spark-end');
   const timeline = find('timeline');
   const play = find('play');
   const scrub = find('scrub');
@@ -541,18 +543,34 @@ async function read(url, options) {
     return (perSecond / size).toFixed(perSecond / size < 10 ? 2 : 1) + name;
   }
 
-  function drawSpark(history) {
+  function formatMs(ms) {
+    return ms < 1000 ? ms.toFixed(1) + ' ms' : (ms / 1000).toFixed(2) + ' s';
+  }
+
+  function drawSpark(history, finished) {
     if (!history?.length) {
       spark.replaceChildren();
+      setText(sparkRange, '');
+      setText(sparkEnd, 'now');
       return;
     }
     const top = Math.max(...history) * 1.15;
+    const y = value => (44 - value / top * 40).toFixed(1);
     const gap = history.length > 1 ? 200 / (history.length - 1) : 0;
-    const points = history.map((value, index) => `${(index * gap).toFixed(1)},${(44 - value / top * 40).toFixed(1)}`);
+    const points = history.map((value, index) => `${(index * gap).toFixed(1)},${y(value)}`);
+    const average = history.reduce((sum, value) => sum + value, 0) / history.length;
+    const avg = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    avg.setAttribute('x1', '0');
+    avg.setAttribute('x2', '200');
+    avg.setAttribute('y1', y(average));
+    avg.setAttribute('y2', y(average));
+    avg.setAttribute('class', 'spark-avg');
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
     line.setAttribute('points', points.join(' '));
     line.setAttribute('class', 'spark-line');
-    spark.replaceChildren(line);
+    spark.replaceChildren(avg, line);
+    setText(sparkRange, 'fastest ' + formatMs(Math.min(...history)) + ' · slowest ' + formatMs(Math.max(...history)));
+    setText(sparkEnd, finished ? 'end' : 'now');
   }
 
   function renderRate(state) {
@@ -566,13 +584,13 @@ async function read(url, options) {
       setText(rateNote, 'Measured from when each snapshot is written. It only observes the run.');
     }
     const rate = state.rate;
-    setText(rateMs, rate ? (rate.msPerStep < 1000 ? rate.msPerStep.toFixed(1) + ' ms' : (rate.msPerStep / 1000).toFixed(2) + ' s') : '—');
+    setText(rateMs, rate ? formatMs(rate.msPerStep) : '—');
     setText(rateSteps, rate ? rate.stepsPerSecond.toFixed(rate.stepsPerSecond < 10 ? 2 : 1) : '—');
     setText(rateInteractions, rate ? formatRate(rate.interactionsPerSecond) : '—');
     setText(rateRemaining, state.phase === 'running' && rate ? formatDuration(rate.remainingSeconds) : '—');
     setText(hudRate, rate ? (source === 'saved' ? 'Recorded ' : '') + rate.stepsPerSecond.toFixed(rate.stepsPerSecond < 10 ? 2 : 1) + ' steps/s · ' +
       state.workers + (state.workers === 1 ? ' worker' : ' workers') : '');
-    drawSpark(rate?.history);
+    drawSpark(rate?.history, state.phase !== 'running');
   }
 
   function updateRunHint() {

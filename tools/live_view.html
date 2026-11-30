@@ -134,8 +134,12 @@
                 <div><dt>Pair interactions per second</dt><dd id="rate-interactions">—</dd></div>
                 <div><dt>Time remaining</dt><dd id="rate-remaining">—</dd></div>
               </dl>
-              <svg id="rate-spark" class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" role="img"
-                   aria-label="Time per step during the run"></svg>
+              <figure class="spark-box">
+                <figcaption class="spark-caption"><span>Time per step over the run</span><span id="spark-range"></span></figcaption>
+                <svg id="rate-spark" class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" role="img"
+                     aria-label="Time per step during the run"></svg>
+                <div class="spark-axis" aria-hidden="true"><span>start</span><span>dashed: average</span><span id="spark-end">now</span></div>
+              </figure>
               <p class="hint" id="rate-note">Measured from when each snapshot is written. It only observes the run.</p>
             </div>
           </section>
