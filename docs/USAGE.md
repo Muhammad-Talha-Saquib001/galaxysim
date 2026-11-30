@@ -136,10 +136,24 @@ The plot opens with a preview of the initial conditions.
   its clock and then how long it took. Record the same body count with 1 and with 6 workers
   to show the speedup without computing anything.
 
-The **Benchmarks** tab opens the recorded Ryzen 5 5600X campaign with filters by body
-count and kernel. Choose **Run on this computer** to time `n3_simd` at the selected
-body count with one through six workers, limited by the available CPUs. The local
-sweep uses the median of three single-step timings per worker count, after warm-up.
+The **Benchmarks** tab explains the recorded Ryzen 5 5600X campaign for any reader. Pick a
+body count at the top; four cards give the fastest step, the speedup over the best
+single-core code, the total gain over the plain loop and how fully the six cores were used.
+**How to read these results** defines a step, a method, a worker, speedup and efficiency.
+Methods are named in plain words (for example "Pair once + buffers + vectors") with the code
+name (`n3_simd`) underneath, and coloured by family. Four tabs follow:
+
+- **Overview**: **Race one step** replays one recorded step of every method at that size,
+  slowed so the slowest takes 8 seconds; below it, every method fastest first.
+- **Adding workers**: speedup against workers for the methods you pick, with the six-core
+  line marked, a table with efficiency, and short findings worked out from the data. Switch
+  **Compare with** to measure against the same method on one worker instead.
+- **Problem size**: the same methods from 25,000 to 200,000 bodies on 12 workers, showing
+  where a different method becomes fastest and how the time grows with the square of N.
+- **This computer**: times `n3_simd` at the selected body count with one through six workers,
+  limited by the available CPUs, using the median of three single-step timings per worker
+  count after warm-up. At 25,000, 50,000 and 100,000 bodies the recorded curve is drawn
+  dashed beside it, both against their own one-worker time.
 It requires the `galaxysim_bench` target in the same build as `galaxysim_cli`.
 The viewer runs one workload at a time and keeps local results until the next
 benchmark or viewer restart.
