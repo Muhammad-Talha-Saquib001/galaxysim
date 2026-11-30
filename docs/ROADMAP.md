@@ -151,7 +151,7 @@ Profiling on the final machine, which confirmed the
 | `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim, Talha | done | #5, #17 |
 | `s6-live-viewer-benchmarks` | Selectable simulation size and a browser view of recorded and local CPU timings | Target | `s6-animation`, `s5-benchmark-sweeps` | Ibrahim | done | #16 |
 | `s6-report-checks` | Reproducible 100k agreement check and the report's scaling figure | Target | `s6-report` | Talha | done | #19 |
-| `s6-benchmark-view` | Benchmarks tab: report baseline, speedup chart, kernel ladder, kernel race and recorded overlay | Target | `s6-live-viewer-benchmarks` | Talha | done | |
+| `s6-benchmark-view` | Benchmarks tab for any reader: key results, plain method names, race, worker and size charts with findings, recorded overlay | Target | `s6-live-viewer-benchmarks` | Talha | done | |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
 The renderer, demo instructions, README and report draft merged in #5. The report uses the
