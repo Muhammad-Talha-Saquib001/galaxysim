@@ -93,8 +93,23 @@
         <aside class="rail" aria-label="Benchmark settings">
           <section class="instrument" id="recorded-panel" aria-label="Recorded filters">
             <div class="settings">
+              <label class="field" for="recorded-view">View
+                <select id="recorded-view" disabled>
+                  <option value="scaling">Scaling by workers</option>
+                  <option value="ladder">Kernel ladder</option>
+                </select>
+              </label>
               <label class="field" for="recorded-bodies">Body count <select id="recorded-bodies" disabled></select></label>
               <label class="field" for="recorded-kernel">Kernel <select id="recorded-kernel" disabled></select></label>
+              <label class="field" for="recorded-basis">Speedup against
+                <select id="recorded-basis" disabled>
+                  <option value="best">Best sequential kernel</option>
+                  <option value="self">Same kernel on 1 worker</option>
+                </select>
+              </label>
+            </div>
+            <div class="actions single">
+              <button type="button" id="race-start" disabled>Race one step</button>
             </div>
             <p class="hint" id="recorded-note" role="status" hidden></p>
           </section>
@@ -116,17 +131,22 @@
           </section>
         </aside>
         <section class="report" aria-label="Worker comparison">
+          <section class="race" id="benchmark-race" aria-label="Kernel race" hidden>
+            <div class="race-head">
+              <strong id="race-title">One step of every kernel</strong>
+              <span class="race-clock" id="race-clock" role="status"></span>
+            </div>
+            <ol class="race-lanes" id="race-lanes"></ol>
+            <p class="hint" id="race-note"></p>
+          </section>
           <p class="report-summary" id="benchmark-summary" hidden></p>
+          <figure class="bench-chart" id="benchmark-chart" hidden>
+            <div id="benchmark-plot"></div>
+            <figcaption class="chart-legend" id="benchmark-legend"></figcaption>
+          </figure>
           <div class="bench-results" id="benchmark-results" role="region" aria-label="Benchmark timings" tabindex="0" hidden>
-            <table aria-label="Timings by CPU worker count">
-              <thead>
-                <tr>
-                  <th scope="col">Workers</th>
-                  <th scope="col">Time per step</th>
-                  <th scope="col">Speedup</th>
-                  <th scope="col">Efficiency</th>
-                </tr>
-              </thead>
+            <table id="benchmark-table" aria-label="Benchmark timings" data-view="scaling">
+              <thead id="benchmark-head"></thead>
               <tbody id="benchmark-rows"></tbody>
             </table>
           </div>

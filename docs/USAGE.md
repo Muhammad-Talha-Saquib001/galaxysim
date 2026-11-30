@@ -107,9 +107,19 @@ The plot opens with a preview of the initial conditions. Use the zoom buttons to
 zoom, drag or use the arrow keys to pan, and select **Reset view** to recenter.
 
 The **Benchmarks** tab opens the recorded Ryzen 5 5600X campaign with filters by body
-count and kernel. Choose **Run on this computer** to time `n3_simd` at the selected
+count and kernel. Speedup is measured against the best sequential kernel at that size, as in
+the report; **Speedup against** switches to the same kernel on one worker. A chart shows
+speedup by worker count with an ideal-scaling line, and **All parallel kernels** draws every
+kernel at once. **View → Kernel ladder** lists every kernel's time at that size, sequential
+kernels on one worker and parallel kernels on the most workers recorded. **Race one step**
+replays one recorded step of every kernel at that size as filling bars, scaled so the slowest
+takes 8 seconds, and numbers them in the order they finish.
+
+Choose **Run on this computer** to time `n3_simd` at the selected
 body count with one through six workers, limited by the available CPUs. The local
 sweep uses the median of three single-step timings per worker count, after warm-up.
+At 25,000, 50,000 and 100,000 bodies the chart also draws the recorded campaign's curve,
+both measured against their own one-worker time.
 It requires the `galaxysim_bench` target in the same build as `galaxysim_cli`.
 The viewer runs one workload at a time and keeps local results until the next
 benchmark or viewer restart.

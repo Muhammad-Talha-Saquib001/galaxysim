@@ -323,6 +323,7 @@ slower than `omp_basic`.
 | `s6-readme` | Final README: what, results (ladder chart), how to build, run and reproduce | Reviewed by the team |
 | `s6-report` | Report: problem, design, each optimization (idea, expected, measured), scaling analysis, validation, limitations | Submitted format agreed with the course |
 | `s6-report-checks` (Target) | `tools/check_agreement.py` compares final snapshots of every parallel kernel with `seq` at 100,000 bodies; `tools/make_plots.py` adds the three-panel scaling figure | Both regenerate their committed results in one command |
+| `s6-benchmark-view` (Target) | Benchmarks tab in `tools/benchmark_panel.js`: speedup against the best sequential kernel by default, an inline SVG speedup chart, an all-kernels view, a kernel ladder, a kernel race replayed from the recorded times and the recorded curve over local runs; display only, no server or simulation changes | Recorded n3_simd at 100k on 12 workers shows 7.29× and 60.7%, as in the report |
 | tag `v1.0.0` | Tag the submitted commit on `main` as `v1.0.0` | CI green on `main` |
 
 ### Implementation and verification

@@ -199,6 +199,69 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
 .timing-bar { display: block; height: 100%; border-radius: inherit; background: #b29aee; }
 [data-fastest] .timing-bar { background: var(--first); }
 [data-fastest] .timing { color: var(--first); }
+.bench-results [data-view="matrix"] :is(th, td):nth-child(2) { text-align: right; }
+.bench-results [data-view="matrix"] thead th:nth-child(2) { width: auto; }
+.bench-results [data-view="matrix"] tbody th, .bench-results [data-view="ladder"] tbody th { font-family: var(--mono); font-weight: 500; font-size: .86rem; }
+.bench-results [data-view="ladder"] thead th:nth-child(2) { width: 38%; }
+.tag {
+  display: inline-block;
+  margin-left: .3rem;
+  padding: 0 .35rem;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 600;
+  vertical-align: .1em;
+}
+
+.actions.single { grid-template-columns: minmax(0, 1fr); }
+
+/* Kernel race: one recorded step per kernel, replayed as filling lanes. */
+.race { padding: .85rem 1rem; border-bottom: 1px solid var(--line); }
+.race-head { display: flex; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; align-items: baseline; }
+.race-head strong { font-weight: 600; }
+.race-clock { color: var(--first); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.race-lanes { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .42rem; }
+.lane { display: grid; grid-template-columns: 9.5rem minmax(3rem, 1fr) 12.5rem; align-items: center; gap: .7rem; font-size: .84rem; }
+.lane-name { font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-track { height: .62rem; border-radius: .5rem; background: #322c48; overflow: hidden; }
+.lane-bar { display: block; width: 0; height: 100%; border-radius: inherit; background: #b29aee; }
+.lane-result { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lane[data-place] .lane-name, .lane[data-place] .lane-result { color: var(--ink); }
+.lane[data-place="1"] .lane-bar { background: var(--first); }
+.lane[data-place="1"] :is(.lane-name, .lane-result) { color: var(--first); }
+.race .hint { margin-top: .7rem; }
+
+/* Benchmark chart: inline SVG drawn by benchmark_panel.js, coloured through these classes. */
+.bench-chart { padding: .75rem 1rem .6rem; border-bottom: 1px solid var(--line); }
+.bench-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-tick, .chart-axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-axis { font-size: 12.5px; }
+.chart-label { fill: var(--ink); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chart-cores { stroke: var(--grid); stroke-width: 1.2; stroke-dasharray: 2 4; }
+.chart-ideal { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; opacity: .7; }
+.series-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.series.dashed .series-line { stroke-dasharray: 7 5; stroke-width: 2; }
+.series.dashed .chart-label { display: none; }
+.series-dot { stroke: var(--surface); stroke-width: 1.5; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .45rem; color: var(--muted); font-size: .8rem; }
+.chart-legend .key { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--mono); }
+.chart-legend .key::before { content: ""; width: 1.1rem; height: .2rem; border-radius: .2rem; background: var(--series); }
+.chart-legend .key.dashed::before { background: repeating-linear-gradient(90deg, var(--series) 0 .35rem, transparent .35rem .55rem); }
+.chart-legend .key.ideal { font-family: inherit; }
+.chart-legend .key.ideal::before { background: repeating-linear-gradient(90deg, var(--muted) 0 .3rem, transparent .3rem .5rem); }
+.series-0 { --series: #91ddff; }
+.series-1 { --series: #efa8fa; }
+.series-2 { --series: #ffd479; }
+.series-3 { --series: #8fe3b0; }
+.series-4 { --series: #ff9f8a; }
+.series-5 { --series: #c7b4ff; }
+.series-6 { --series: #7fb2ff; }
+.series-7 { --series: #e8e4f4; }
+.series .series-line { stroke: var(--series); }
+.series .series-dot { fill: var(--series); }
 
 @media (max-width: 920px) {
   .workbench { grid-template-columns: minmax(0, 1fr) minmax(14.5rem, 16rem); }
@@ -221,5 +284,8 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
   .plot-count { margin-left: 0; text-align: left; }
   .timing { display: block; }
   .timing-track { display: none; }
+  .bench-chart { padding-inline: .5rem; }
+  .lane { grid-template-columns: 7rem minmax(2rem, 1fr); }
+  .lane-result { grid-column: 1 / -1; font-size: .78rem; }
   .bench-results th, .bench-results td { padding-inline: .45rem; }
 }
