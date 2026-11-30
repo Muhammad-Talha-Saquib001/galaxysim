@@ -153,7 +153,7 @@ Profiling on the final machine, which confirmed the
 | `s6-report-checks` | Reproducible 100k agreement check and the report's scaling figure | Target | `s6-report` | Talha | done | #19 |
 | `s6-demo-visuals` | Live viewer: smooth motion, trails, 3D view, speed colour, measured speed, replay and saved runs | Target | `s6-live-viewer-benchmarks` | Talha | done | #20 |
 | `s6-benchmark-view` | Benchmarks tab for any reader: key results, plain method names, race, worker and size charts with findings, recorded overlay | Target | `s6-live-viewer-benchmarks` | Talha | done | #20 |
-| tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | Talha | done | |
+| tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | cut | |
 
 The renderer, demo instructions, README and report draft merged in #5. The report uses the
 final campaign (#12), and #14 rewrote the README with a usage guide ([USAGE.md](USAGE.md)).
@@ -164,7 +164,7 @@ branches changed only how results are shown, not the simulation: `s6-demo-visual
 motion, 3D, speed colour, measured speed, replay, saved runs that play without a simulator,
 side-by-side comparison, the `./galaxysim` launcher) and `s6-benchmark-view` (a Benchmarks
 tab for any reader: key results, plain method names, race, worker and size charts with
-findings). The `v1.0.0` tag marks the submitted commit.
+findings). The submission is the latest commit on `main`; no release tag was made.
 
 ## Critical path and parallel work
 

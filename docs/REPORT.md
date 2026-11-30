@@ -137,5 +137,5 @@ each contain 201 frames, including the initial and final states.
 The all-pairs method places a quadratic limit on usable body counts. The softened disk
 model uses two massive central bodies and omits gas dynamics and dark matter halos.
 The collision video shows one seeded trajectory and one plane. The CPU results describe
-one Ryzen 5 5600X system under WSL2. The submitted version is tagged `v1.0.0`.
+one Ryzen 5 5600X system under WSL2. The submitted version is the latest commit on `main`.
 [Validation bounds](VALIDATION.md) · [Roadmap](ROADMAP.md)
