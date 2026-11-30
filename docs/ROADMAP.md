@@ -150,15 +150,21 @@ Profiling on the final machine, which confirmed the
 | `s6-readme` | Final README, ladder chart as main figure | Must | `s5-plots` | Ibrahim, Talha | done | #5, #14 |
 | `s6-report` | Written report and performance analysis | Must | `s5-plots` | Ibrahim, Talha | done | #5, #17 |
 | `s6-live-viewer-benchmarks` | Selectable simulation size and a browser view of recorded and local CPU timings | Target | `s6-animation`, `s5-benchmark-sweeps` | Ibrahim | done | #16 |
-| `s6-report-checks` | Reproducible 100k agreement check and the report's scaling figure | Target | `s6-report` | Talha | done | |
+| `s6-report-checks` | Reproducible 100k agreement check and the report's scaling figure | Target | `s6-report` | Talha | done | #19 |
+| `s6-demo-visuals` | Live viewer: smooth motion, trails, 3D view, speed colour, measured speed, replay and saved runs | Target | `s6-live-viewer-benchmarks` | Talha | done | |
+| `s6-benchmark-view` | Benchmarks tab for any reader: key results, plain method names, race, worker and size charts with findings, recorded overlay | Target | `s6-live-viewer-benchmarks` | Talha | done | |
 | tag `v1.0.0` | Tag the submitted commit on `main` | Must | everything kept | | not started | |
 
 The renderer, demo instructions, README and report draft merged in #5. The report uses the
 final campaign (#12), and #14 rewrote the README with a usage guide ([USAGE.md](USAGE.md)).
 #16 added the live viewer sizes and the Benchmarks tab. #17 finalized the report with the
 time, speedup and efficiency figures. `s6-report-checks` added a scripted sequential-versus-parallel
-check at 100,000 bodies and the three-panel scaling figure used in the report. The `v1.0.0` tag
-is pending.
+check at 100,000 bodies and the three-panel scaling figure used in the report. Two viewer
+branches changed only how results are shown, not the simulation: `s6-demo-visuals` (smooth
+motion, 3D, speed colour, measured speed, replay, saved runs that play without a simulator,
+side-by-side comparison, the `./galaxysim` launcher) and `s6-benchmark-view` (a Benchmarks
+tab for any reader: key results, plain method names, race, worker and size charts with
+findings). The `v1.0.0` tag is pending.
 
 ## Critical path and parallel work
 

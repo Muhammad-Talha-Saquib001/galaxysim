@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Start the GalaxySim viewer from anywhere: ./galaxysim [--port N] [--help]."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+
+try:
+    import live_view
+except ModuleNotFoundError as exc:
+    sys.exit(f"GalaxySim needs the Python package '{exc.name}'. Install it, for example with "
+             f"'pip install -r tools/requirements.txt', then try again.")
+
+live_view.main(prog="galaxysim")
